@@ -500,6 +500,17 @@
     }
 }
 
+/* Lista "Select action" de la barra azul que sale al marcar empresas. unfold le
+ * pone fondo transparente (blanco al 20 %) para que combine con la barra, y las
+ * opciones no traen fondo propio: al abrir la lista, Chrome en Windows la pinta
+ * con ese fondo y el texto gris oscuro casi no se ve. Aquí cada opción lleva
+ * fondo y texto de un menú normal. Solo cambia la lista abierta; la barra no.
+ * Sin capa (@layer): así le gana a las clases de unfold, que sí van en una. */
+select[name="action"] option {
+    background-color: var(--hd-fondo);
+    color: var(--hd-texto);
+}
+
 /* Pestañas del detalle de empresa: las que no están activas se esconden
    desde el primer momento (sin x-cloak se verían un instante al cargar). */
 [x-cloak] { display: none !important; }
