@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {# Página privada: que Google no la guarde y que el enlace firmado no se #}
     {# filtre a otras webs (cabecera Referer) al pulsar el enlace de la fuente. #}
+    {# "same-origin" y NO "no-referrer": con no-referrer el navegador manda #}
+    {# Origin: null al pulsar Publicar y Django (en https) lo rechaza por CSRF. #}
     <meta name="robots" content="noindex, nofollow">
-    <meta name="referrer" content="no-referrer">
+    <meta name="referrer" content="same-origin">
     {% include "partials/_favicon.html" %}
     <title>{% block titulo %}Revisar artículo{% endblock %} · HADMIND</title>
     <style>

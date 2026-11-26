@@ -27,7 +27,7 @@ primer nodo, **Configuración**.
 
 - **OpenAI.** Necesitas una clave de API (platform.openai.com → API keys).
   - Pon un **límite de gasto mensual** en Billing → Limits. El costo es de un texto y una imagen por semana.
-  - El modelo de imagen `gpt-image-1` exige **verificar la organización** (Settings → Organization → Verify).
+  - El modelo de imagen `gpt-image-2` exige **verificar la organización** (Settings → Organization → Verify).
     Si no está verificada, el paso "Generar imagen (IA)" falla con un error 403.
 - **Gmail.** Necesitas una **contraseña de aplicación** de hadmind@gmail.com:
   1. Cuenta de Google → Seguridad → activa la **Verificación en 2 pasos**.
