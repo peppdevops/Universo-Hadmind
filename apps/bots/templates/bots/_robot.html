@@ -1,0 +1,30 @@
+{# El robot del asistente, hecho solo con HTML y CSS (boceto: section#asistente). asistente.js lo anima: flota, parpadea, mira el ratón, saluda, "piensa" y se alegra. #}
+<div class="robot" data-robot title="Hola">
+    <div class="robot__brazo robot__brazo--izq" data-robot-brazo-izq><div class="robot__mano"></div></div>
+    <div class="robot__brazo robot__brazo--der" data-robot-brazo-der><div class="robot__mano"></div></div>
+    <div class="robot__cuello"></div>
+    <div class="robot__cuerpo">
+        <div class="robot__brillo-cuerpo"></div>
+        <div class="robot__pecho"><div class="robot__luz-pecho" data-robot-pecho></div></div>
+    </div>
+    <div class="robot__cabeza" data-robot-cabeza>
+        <div class="robot__antena" data-robot-antena>
+            <div class="robot__punto" data-robot-punto></div>
+            <div class="robot__vara"></div>
+        </div>
+        <div class="robot__oreja robot__oreja--izq"><div></div></div>
+        <div class="robot__oreja robot__oreja--der"><div></div></div>
+        <div class="robot__brillo-cabeza"></div>
+        <div class="robot__cara">
+            <div class="robot__reflejo"></div>
+            <div class="robot__ojos">
+                <div class="robot__ojo" data-robot-ojo><span></span><span></span></div>
+                <div class="robot__ojo" data-robot-ojo><span></span><span></span></div>
+            </div>
+            <div class="robot__mejilla robot__mejilla--izq" data-robot-mejilla></div>
+            <div class="robot__mejilla robot__mejilla--der" data-robot-mejilla></div>
+            <div class="robot__boca" data-robot-boca></div>
+        </div>
+    </div>
+    <div class="robot__pensando" data-robot-pensando><span></span><span></span><span></span></div>
+</div>

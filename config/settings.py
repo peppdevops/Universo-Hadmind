@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'apps.landing',
     'apps.crm',
     'apps.blog',
+    'apps.bots',
 ]
 
 MIDDLEWARE = [
@@ -173,6 +174,13 @@ N8N_API_TOKEN = os.environ.get('N8N_API_TOKEN', '')
 # igual salen con el dominio público. Vacía = se usa la dirección de la petición.
 SITIO_URL = os.environ.get('SITIO_URL', '').rstrip('/')
 
+# Asistente de diagnóstico (apps/bots): Django le habla directo a OpenAI.
+# Vacía = /asistente/ muestra "no disponible" y no se gasta nada.
+OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
+BOT_MODELO = os.environ.get('BOT_MODELO', 'gpt-5-mini')
+# Segundos máximos esperando a OpenAI (gunicorn espera 90: ver docker-compose.prod.yml)
+BOT_TIEMPO_MAXIMO = 60
+
 # 1 = los visitantes solo ven "Estamos en remodelación" (core/middleware.py);
 # el equipo con sesión en el admin ve el sitio completo. 0 = sitio público.
 SITIO_EN_REMODELACION = os.environ.get('SITIO_EN_REMODELACION', '0') == '1'
@@ -278,6 +286,12 @@ UNFOLD = {
                         'title': 'Bitácora',
                         'icon': 'newspaper',
                         'link': reverse_lazy('admin:blog_articulo_changelist'),
+                        'permission': 'core.admin_permisos.es_superusuario',
+                    },
+                    {
+                        'title': 'Asistente IA',
+                        'icon': 'smart_toy',
+                        'link': reverse_lazy('admin:bots_conversacion_changelist'),
                         'permission': 'core.admin_permisos.es_superusuario',
                     },
                 ],

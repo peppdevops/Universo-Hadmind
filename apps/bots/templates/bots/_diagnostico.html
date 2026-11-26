@@ -1,0 +1,30 @@
+{# El diagnóstico, como mensaje del bot dentro del chat. #}
+<div class="asistente-msg asistente-msg--bot asistente-msg--diagnostico">
+    <span class="diagnostico__etiqueta">TU DIAGNÓSTICO</span>
+    <span>{{ diagnostico.resumen }}</span>
+
+    <span class="diagnostico__titulo">Procesos que te conviene automatizar</span>
+    {% for p in diagnostico.procesos %}
+    <div class="diagnostico__tarjeta">
+        <div class="diagnostico__tarjeta-cabeza">
+            <strong>{{ p.proceso }}</strong>
+            <span class="diagnostico__prioridad diagnostico__prioridad--{{ p.prioridad }}">Prioridad {{ p.prioridad }}</span>
+        </div>
+        <p>{{ p.como_ayuda }}</p>
+    </div>
+    {% endfor %}
+
+    <span class="diagnostico__titulo">Lo que necesita tu empresa</span>
+    {% for s in diagnostico.sistemas %}
+    <div class="diagnostico__tarjeta">
+        <strong>{{ s.sistema }}</strong>
+        <p>{{ s.por_que }}</p>
+    </div>
+    {% endfor %}
+
+    <span class="diagnostico__titulo">Tu primer paso</span>
+    <span>{{ diagnostico.primer_paso }}</span>
+
+    <span class="diagnostico__cierre">Nuestro equipo ya recibió tu diagnóstico y te contactará pronto. ¿Prefieres hablar ya?</span>
+    <a class="asistente-whatsapp asistente-whatsapp--grande" href="{{ whatsapp }}" target="_blank" rel="noopener">{% include "bots/_icono_whatsapp.html" %}HABLAR POR WHATSAPP</a>
+</div>

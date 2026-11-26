@@ -1,0 +1,930 @@
+/* ==========================================================================
+   Asistente HADMIND en la landing (section#asistente). Medidas y colores
+   tomados del boceto (landing.html, section#asistente): fondo claro con
+   rejilla, robot a un lado y chat oscuro al otro. asistente.js anima el
+   robot y lo lleva a la esquina cuando la sección está más abajo.
+   ========================================================================== */
+
+.asistente {
+    position: relative;
+    z-index: 2;
+    padding: clamp(72px, 10vh, 120px) var(--margen-x) clamp(48px, 7vh, 80px);
+    background: linear-gradient(180deg, #EEF4FC 0%, #F3F7FD 18%, #F2F7FD 40%, #DDE9F8 70%, #C3D7F1 100%);
+    color: var(--texto-oscuro);
+    overflow-x: clip;
+}
+
+/* Sin Bitácora publicada, la sección viene justo después de Servicios (blanco) */
+.asistente--tras-servicios {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F3F7FD 18%, #F2F7FD 40%, #DDE9F8 70%, #C3D7F1 100%);
+}
+
+.asistente__fondo {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.asistente__fondo--halo {
+    background: radial-gradient(ellipse 80% 42% at 50% 14%, rgba(62, 131, 214, 0.09), rgba(62, 131, 214, 0.03) 55%, rgba(62, 131, 214, 0) 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 14%);
+}
+
+.asistente__fondo--rejilla {
+    background-image:
+        linear-gradient(rgba(62, 131, 214, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(62, 131, 214, 0.09) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-position: center top;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, transparent 10%, rgba(0, 0, 0, 0.35) 26%, #000 50%, #000 78%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, transparent 10%, rgba(0, 0, 0, 0.35) 26%, #000 50%, #000 78%, transparent 100%);
+}
+
+.asistente__fondo--luz {
+    background: radial-gradient(ellipse 85% 60% at 50% 110%, rgba(62, 131, 214, 0.38), rgba(62, 131, 214, 0.14) 50%, rgba(62, 131, 214, 0) 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+}
+
+.asistente__cabeza {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.asistente__etiqueta {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border: 1px solid rgba(62, 131, 214, 0.34);
+    border-radius: 2px;
+    background: rgba(62, 131, 214, 0.06);
+    color: var(--azul-oscuro);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+}
+
+.asistente__titulo {
+    margin: clamp(20px, 3vh, 28px) 0 0;
+    font-size: clamp(34px, 4vw, 64px);
+    line-height: 1.05;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    color: var(--texto-oscuro);
+    text-wrap: balance;
+}
+
+.asistente__bajada {
+    margin: 20px 0 0;
+    max-width: 560px;
+    font-size: clamp(16px, 1.15vw, 18px);
+    line-height: 1.6;
+    color: #3A4A66;
+    text-wrap: pretty;
+}
+
+.asistente__grid {
+    position: relative;
+    z-index: 1;
+    max-width: 1240px;
+    margin: clamp(48px, 7vh, 80px) auto 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: clamp(32px, 4vw, 64px);
+    align-items: center;
+}
+
+/* ---------- Escena del robot ---------- */
+
+.asistente__escena {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 440px;
+}
+
+.asistente__resplandor {
+    position: absolute;
+    width: 440px;
+    max-width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(62, 131, 214, 0.42), rgba(62, 131, 214, 0.12) 60%, rgba(62, 131, 214, 0) 100%);
+    pointer-events: none;
+}
+
+.asistente__sombra {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    width: 230px;
+    height: 30px;
+    margin-left: -115px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(2, 6, 23, 0.3), rgba(2, 6, 23, 0) 100%);
+    pointer-events: none;
+}
+
+/* El "muelle" es lo que se encoge y viaja a la esquina (transform desde JS) */
+.asistente__muelle {
+    position: relative;
+    z-index: 5;
+    transform-origin: 50% 50%;
+    will-change: transform;
+}
+
+/* ---------- Robot (piezas del boceto) ---------- */
+
+.robot {
+    --rb: 1.5px;                 /* grosor del borde: crece al encogerse */
+    --ra: 0.32;                  /* opacidad del borde */
+    --pieza-borde: var(--rb) solid rgba(10, 35, 80, var(--ra));
+    --pieza-fondo: linear-gradient(155deg, #FFFFFF 0%, #EEF3FA 42%, #C9D7EA 100%);
+    --pieza-sombra: inset -10px -14px 26px rgba(47, 85, 140, 0.2), inset 8px 10px 18px rgba(255, 255, 255, 0.95), 0 24px 44px -22px rgba(2, 6, 23, 0.4);
+    position: relative;
+    width: 320px;
+    height: 400px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.robot__brazo {
+    position: absolute;
+    top: 262px;
+    width: 36px;
+    height: 96px;
+    border-radius: 18px;
+    transform-origin: 50% 16px;
+    z-index: 0;
+    border: var(--pieza-borde);
+    background: var(--pieza-fondo);
+    box-shadow: var(--pieza-sombra);
+}
+
+.robot__brazo--izq { left: 44px; }
+.robot__brazo--der { left: 240px; }
+
+.robot__mano {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    height: 24px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #1B2F55, #0A1630);
+}
+
+.robot__cuello {
+    position: absolute;
+    left: 130px;
+    top: 236px;
+    width: 60px;
+    height: 24px;
+    border-radius: 10px;
+    border: var(--pieza-borde);
+    background: linear-gradient(180deg, #A9BCD6, #DCE6F3);
+    z-index: 1;
+}
+
+.robot__cuerpo {
+    position: absolute;
+    left: 70px;
+    top: 250px;
+    width: 180px;
+    height: 132px;
+    border-radius: 90px 90px 64px 64px / 80px 80px 52px 52px;
+    z-index: 1;
+    border: var(--pieza-borde);
+    background: var(--pieza-fondo);
+    box-shadow: var(--pieza-sombra);
+}
+
+.robot__brillo-cuerpo {
+    position: absolute;
+    left: 28px;
+    top: 14px;
+    width: 54px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+}
+
+.robot__pecho {
+    position: absolute;
+    left: 46px;
+    right: 46px;
+    top: 38px;
+    height: 44px;
+    border-radius: 22px;
+    border: 1.5px solid rgba(10, 35, 80, 0.5);
+    background: linear-gradient(180deg, #0E2146, #030A1E);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.robot__luz-pecho {
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: #7DB8FF;
+    box-shadow: 0 0 12px #3E83D6, 0 0 24px rgba(62, 131, 214, 0.6);
+}
+
+.robot__cabeza {
+    position: absolute;
+    left: 40px;
+    top: 46px;
+    width: 240px;
+    height: 196px;
+    border-radius: 120px 120px 100px 100px / 108px 108px 88px 88px;
+    transform-origin: 50% 92%;
+    z-index: 2;
+    border: var(--pieza-borde);
+    background: var(--pieza-fondo);
+    box-shadow: var(--pieza-sombra);
+}
+
+.robot__antena {
+    position: absolute;
+    left: 50%;
+    top: -44px;
+    width: 20px;
+    height: 50px;
+    margin-left: -10px;
+    transform-origin: 50% 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.robot__punto {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #E3F1FF, #6FB0FF 55%, #3E83D6 100%);
+    box-shadow: 0 0 14px #3E83D6, 0 0 30px rgba(62, 131, 214, 0.7);
+}
+
+.robot__vara {
+    width: 4px;
+    flex: 1;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #9FB3CF, #C9D7EA);
+}
+
+.robot__oreja {
+    position: absolute;
+    top: 74px;
+    width: 32px;
+    height: 58px;
+    border-radius: 16px;
+    border: var(--pieza-borde);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.robot__oreja--izq {
+    left: -18px;
+    background: linear-gradient(160deg, #E6EDF7, #AFC0D8);
+    box-shadow: inset -3px -4px 8px rgba(47, 85, 140, 0.25);
+}
+
+.robot__oreja--der {
+    right: -18px;
+    background: linear-gradient(200deg, #E6EDF7, #AFC0D8);
+    box-shadow: inset 3px -4px 8px rgba(47, 85, 140, 0.25);
+}
+
+.robot__oreja div {
+    width: 8px;
+    height: 28px;
+    border-radius: 4px;
+    background: #3E83D6;
+    box-shadow: 0 0 10px rgba(62, 131, 214, 0.8);
+}
+
+.robot__brillo-cabeza {
+    position: absolute;
+    left: 38px;
+    top: 14px;
+    width: 84px;
+    height: 28px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0));
+}
+
+.robot__cara {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    top: 50px;
+    height: 120px;
+    border-radius: 58px;
+    border: 1.5px solid rgba(10, 35, 80, 0.55);
+    background: linear-gradient(180deg, #102650 0%, #061331 55%, #020817 100%);
+    box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(62, 131, 214, 0.22), 0 2px 0 rgba(255, 255, 255, 0.9);
+    overflow: hidden;
+}
+
+.robot__reflejo {
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    top: 6px;
+    height: 30px;
+    border-radius: 30px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
+}
+
+.robot__ojos {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 26px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 46px;
+    height: 50px;
+}
+
+.robot__ojo {
+    position: relative;
+    width: 32px;
+    height: 44px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #B7DBFF 0%, #7DB8FF 100%);
+    box-shadow: 0 0 14px rgba(62, 131, 214, 0.95), 0 0 34px rgba(62, 131, 214, 0.55);
+    overflow: hidden;
+}
+
+.robot__ojo span:first-child {
+    position: absolute;
+    top: 7px;
+    right: 6px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+}
+
+.robot__ojo span:last-child {
+    position: absolute;
+    bottom: 8px;
+    left: 7px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.robot__mejilla {
+    position: absolute;
+    bottom: 22px;
+    width: 34px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(143, 198, 255, 0.95), rgba(143, 198, 255, 0));
+    opacity: 0.25;
+}
+
+.robot__mejilla--izq { left: 20px; }
+.robot__mejilla--der { right: 20px; }
+
+.robot__boca {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    width: 28px;
+    height: 10px;
+    margin-left: -14px;
+    border-radius: 0 0 20px 20px;
+    background: #8FC6FF;
+    box-shadow: 0 0 10px rgba(62, 131, 214, 0.9);
+}
+
+.robot__pensando {
+    position: absolute;
+    right: 6px;
+    top: 24px;
+    display: flex;
+    gap: 6px;
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.robot__pensando span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #3E83D6;
+    box-shadow: 0 0 8px rgba(62, 131, 214, 0.8);
+}
+
+/* ---------- Panel del chat ---------- */
+
+.asistente-panel {
+    display: flex;
+    flex-direction: column;
+    height: 560px;
+    background: #061530;
+    border: 1px solid rgba(62, 131, 214, 0.22);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 40px 80px -40px rgba(2, 6, 23, 0.45);
+    color: #E8EEF9;
+    color-scheme: dark;
+}
+
+.asistente-panel__barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(62, 131, 214, 0.16);
+}
+
+.asistente-panel__nombre {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #F1F5FF;
+}
+
+.asistente-panel__led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--azul);
+    box-shadow: 0 0 10px var(--azul);
+}
+
+.asistente-panel__acciones {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.asistente-panel__acciones form {
+    display: contents;
+}
+
+.asistente-whatsapp {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: #25D366;
+    color: #03200F;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.asistente-whatsapp:hover {
+    background: #34E077;
+    color: #03200F;
+    transform: translateY(-1px);
+}
+
+.asistente-whatsapp--grande {
+    align-self: flex-start;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 6px;
+}
+
+.asistente-panel__reiniciar {
+    background: transparent;
+    border: 0;
+    color: var(--texto-tenue);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.asistente-panel__reiniciar:hover {
+    color: #F1F5FF;
+}
+
+.asistente-panel__chat {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(62, 131, 214, 0.4) transparent;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.asistente-msg {
+    max-width: 88%;
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.asistente-msg--bot {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-self: flex-start;
+    background: #0B1A36;
+    border: 1px solid rgba(62, 131, 214, 0.18);
+    border-radius: 4px 14px 14px 14px;
+    color: #E8EEF9;
+}
+
+.asistente-msg--persona {
+    align-self: flex-end;
+    max-width: 80%;
+    padding: 12px 16px;
+    background: var(--azul);
+    border-radius: 14px 4px 14px 14px;
+    color: #FFFFFF;
+}
+
+.asistente-msg--pensando {
+    padding: 12px 16px;
+    color: var(--texto-tenue);
+    font-size: 14px;
+}
+
+.asistente-sugerencias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.asistente-sugerencias button {
+    padding: 8px 12px;
+    background: transparent;
+    border: 1px solid rgba(62, 131, 214, 0.34);
+    border-radius: 999px;
+    color: var(--texto-suave);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.asistente-sugerencias button:hover {
+    background: rgba(62, 131, 214, 0.14);
+    color: #F1F5FF;
+}
+
+.asistente-panel__error {
+    margin: 0 14px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: rgba(210, 59, 59, 0.16);
+    border: 1px solid rgba(210, 59, 59, 0.4);
+    color: #FFC9C9;
+    font-size: 13px;
+}
+
+.asistente-panel__entrada {
+    display: flex;
+    gap: 8px;
+    padding: 14px;
+    border-top: 1px solid rgba(62, 131, 214, 0.16);
+}
+
+.asistente-panel__entrada input,
+.asistente-datos input[type=text],
+.asistente-datos input[type=tel],
+.asistente-datos input[type=email] {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 16px;
+    background: #03071C;
+    border: 1px solid rgba(62, 131, 214, 0.28);
+    border-radius: 6px;
+    color: #F1F5FF;
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+    white-space: normal;
+}
+
+.asistente-panel__entrada input:focus,
+.asistente-datos input:focus {
+    border-color: var(--azul);
+}
+
+.asistente-btn {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    height: 48px;
+    padding: 0 20px;
+    background: var(--azul);
+    border: 0;
+    border-radius: 6px;
+    color: #FFFFFF;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.asistente-btn:hover:not(:disabled) {
+    background: var(--azul-hover);
+    transform: translateY(-1px);
+}
+
+.asistente-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.asistente-btn--oscuro {
+    height: 44px;
+    background: #0B1A36;
+    border: 1px solid rgba(62, 131, 214, 0.2);
+    color: #F1F5FF;
+}
+
+.asistente-btn--oscuro:hover:not(:disabled) {
+    background: #102649;
+}
+
+.asistente-panel__cerrado {
+    display: flex;
+    justify-content: center;
+    padding: 14px;
+    border-top: 1px solid rgba(62, 131, 214, 0.16);
+}
+
+.asistente-panel__cerrado[hidden],
+.asistente-panel__entrada[hidden] {
+    display: none;
+}
+
+/* ---------- Formulario de datos (dentro del chat) ---------- */
+
+.asistente-datos {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    white-space: normal;
+}
+
+.asistente-datos > span {
+    margin-bottom: 4px;
+}
+
+.asistente-datos input[type=text],
+.asistente-datos input[type=tel],
+.asistente-datos input[type=email] {
+    flex: none;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+}
+
+.asistente-datos input.con-error {
+    border-color: #E05A5A;
+}
+
+.asistente-datos small {
+    font-size: 12px;
+    color: var(--texto-tenue);
+}
+
+.asistente-datos__acepta {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--texto-suave);
+    cursor: pointer;
+}
+
+.asistente-datos__acepta input {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    flex: none;
+    accent-color: var(--azul);
+}
+
+.asistente-datos__error {
+    margin: 0;
+    font-size: 12px;
+    color: #FFC9C9;
+}
+
+.asistente-datos .asistente-btn {
+    align-self: flex-start;
+    height: 40px;
+    margin-top: 4px;
+}
+
+/* ---------- Diagnóstico (dentro del chat) ---------- */
+
+.asistente-msg--diagnostico {
+    max-width: 96%;
+    white-space: normal;
+}
+
+.diagnostico__etiqueta {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: var(--azul-claro);
+}
+
+.diagnostico__titulo {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #F1F5FF;
+}
+
+.diagnostico__tarjeta {
+    padding: 12px 14px;
+    background: #03071C;
+    border: 1px solid rgba(62, 131, 214, 0.26);
+    border-radius: 6px;
+}
+
+.diagnostico__tarjeta strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: #F1F5FF;
+}
+
+.diagnostico__tarjeta p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--texto-tenue);
+}
+
+.diagnostico__tarjeta-cabeza {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.diagnostico__prioridad {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.diagnostico__prioridad--alta { background: rgba(224, 90, 90, 0.18); color: #FFB4B4; }
+.diagnostico__prioridad--media { background: rgba(240, 180, 60, 0.18); color: #FFD98A; }
+.diagnostico__prioridad--baja { background: rgba(62, 131, 214, 0.2); color: #A9CBF5; }
+
+.diagnostico__cierre {
+    margin-top: 6px;
+    color: var(--texto-suave);
+}
+
+/* ---------- Burbuja "¿Te ayudo con tu proyecto?" (sobre el robot en la esquina) ---------- */
+
+.asistente-llamado {
+    position: fixed;
+    right: 26px;
+    bottom: 172px;
+    z-index: 952;
+    max-width: 240px;
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+    transform-origin: 85% 100%;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.55s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.asistente-llamado.esta-visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+.asistente-llamado__globo {
+    position: relative;
+    display: block;
+    padding: 14px 40px 14px 16px;
+    background: #FFFFFF;
+    border: 1px solid rgba(62, 131, 214, 0.25);
+    border-radius: 16px 16px 4px 16px;
+    box-shadow: 0 18px 40px -16px rgba(2, 6, 23, 0.45);
+    text-decoration: none;
+    transition: transform 0.2s ease;
+}
+
+.asistente-llamado__globo:hover {
+    transform: translateY(-2px);
+}
+
+/* Piquito hacia el robot */
+.asistente-llamado__globo::after {
+    content: '';
+    position: absolute;
+    right: 22px;
+    bottom: -7px;
+    width: 12px;
+    height: 12px;
+    background: #FFFFFF;
+    border-right: 1px solid rgba(62, 131, 214, 0.25);
+    border-bottom: 1px solid rgba(62, 131, 214, 0.25);
+    transform: rotate(45deg);
+}
+
+.asistente-llamado__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.asistente-llamado__texto strong {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--texto-oscuro);
+}
+
+.asistente-llamado__texto span {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--azul);
+}
+
+.asistente-llamado__cerrar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(2, 6, 23, 0.06);
+    color: #3A4A66;
+    font: inherit;
+    font-size: 14px;
+    line-height: 22px;
+    cursor: pointer;
+}
+
+.asistente-llamado__cerrar:hover {
+    background: rgba(2, 6, 23, 0.12);
+}
+
+@media (max-width: 767px) {
+    .asistente-llamado {
+        right: 16px;
+        bottom: 118px;
+    }
+}
+
+@media (max-width: 480px) {
+    .asistente-panel {
+        height: 520px;
+    }
+
+    .asistente-panel__barra {
+        padding: 14px;
+    }
+
+    .asistente-panel__acciones {
+        gap: 10px;
+    }
+}

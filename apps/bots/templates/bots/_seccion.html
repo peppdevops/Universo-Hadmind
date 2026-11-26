@@ -1,0 +1,89 @@
+{# Sección "Asistente HADMIND" de la landing (boceto: section#asistente). El robot vive aquí; cuando la sección está más abajo en la página, asistente.js lo encoge y lo lleva a la esquina con la burbuja "¿Te ayudo con tu proyecto?". #}
+<section class="asistente{% if not articulos_bitacora %} asistente--tras-servicios{% endif %}" id="asistente" data-asistente
+         data-url-mensaje="{% url 'bots:mensaje' %}"
+         data-url-datos="{% url 'bots:datos' %}"
+         data-url-reiniciar="{% url 'bots:reiniciar' %}">
+    <div class="asistente__fondo asistente__fondo--halo" aria-hidden="true"></div>
+    <div class="asistente__fondo asistente__fondo--rejilla" aria-hidden="true"></div>
+    <div class="asistente__fondo asistente__fondo--luz" aria-hidden="true"></div>
+
+    <div class="asistente__cabeza">
+        <div class="asistente__etiqueta">ASISTENTE HADMIND</div>
+        <h2 class="asistente__titulo">Cuéntanos qué necesita tu empresa</h2>
+        <p class="asistente__bajada">Nuestro asistente analiza tu necesidad y te dice qué procesos automatizar y qué sistema te conviene. Gratis y en pocos minutos.</p>
+    </div>
+
+    <div class="asistente__grid">
+        <div class="asistente__escena" data-robot-escena>
+            <div class="asistente__resplandor" data-robot-resplandor></div>
+            <div class="asistente__sombra" data-robot-sombra></div>
+            <div class="asistente__muelle" data-robot-muelle>
+                {% include "bots/_robot.html" %}
+            </div>
+        </div>
+
+        <div class="asistente-panel">
+            <div class="asistente-panel__barra">
+                <div class="asistente-panel__nombre"><span class="asistente-panel__led"></span>Asistente HADMIND</div>
+                <div class="asistente-panel__acciones">
+                    <a class="asistente-whatsapp" href="{{ asistente.whatsapp }}" target="_blank" rel="noopener">{% include "bots/_icono_whatsapp.html" %}WHATSAPP</a>
+                    {% if asistente.disponible %}
+                    <form method="post" action="{% url 'bots:reiniciar' %}" data-reiniciar>
+                        {% csrf_token %}
+                        <button class="asistente-panel__reiniciar" type="submit">REINICIAR</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="asistente-panel__chat" data-chat aria-live="polite">
+                {% if not asistente.disponible %}
+                    <div class="asistente-msg asistente-msg--bot">El asistente no está disponible en este momento. Escríbenos por WhatsApp y te ayudamos.</div>
+                {% else %}
+                    {% for m in asistente.mensajes %}
+                        <div class="asistente-msg asistente-msg--{{ m.rol }}">{{ m.texto }}</div>
+                    {% endfor %}
+                    {% if asistente.estado == 'datos' %}
+                        <div class="asistente-msg asistente-msg--bot" data-burbuja-datos>{% include "bots/_form_datos.html" %}</div>
+                    {% elif asistente.diagnostico %}
+                        {% include "bots/_diagnostico.html" with diagnostico=asistente.diagnostico whatsapp=asistente.whatsapp %}
+                    {% endif %}
+                    {% if not asistente.estado %}
+                        <div class="asistente-sugerencias" data-sugerencias>
+                            {% for s in asistente.sugerencias %}<button type="button" data-sugerencia>{{ s }}</button>{% endfor %}
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            {% if asistente.disponible %}
+            <p class="asistente-panel__error" data-error role="alert" hidden></p>
+            <form class="asistente-panel__entrada" data-entrada {% if asistente.estado and asistente.estado != 'charla' %}hidden{% endif %}>
+                <label class="sr-only" for="asistente-texto">Tu mensaje</label>
+                <input id="asistente-texto" name="texto" type="text" maxlength="{{ asistente.max_caracteres }}" placeholder="Describe tu necesidad…" autocomplete="off" required>
+                <button class="asistente-btn" type="submit">ENVIAR</button>
+            </form>
+            <div class="asistente-panel__cerrado" data-cerrado {% if asistente.estado != 'terminada' %}hidden{% endif %}>
+                <button class="asistente-btn asistente-btn--oscuro" type="button" data-nueva>NUEVA CONSULTA</button>
+            </div>
+            <template data-plantilla-datos>{% include "bots/_form_datos.html" %}</template>
+            <template data-plantilla-sugerencias>
+                <div class="asistente-sugerencias" data-sugerencias>
+                    {% for s in asistente.sugerencias %}<button type="button" data-sugerencia>{{ s }}</button>{% endfor %}
+                </div>
+            </template>
+            <template data-plantilla-saludo>{{ asistente.saludo }}</template>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="asistente-llamado" data-llamado>
+        <a class="asistente-llamado__globo" href="#asistente" data-llamado-ir>
+            <span class="asistente-llamado__texto">
+                <strong>¿Te ayudo con tu proyecto?</strong>
+                <span>Toca para hablar conmigo</span>
+            </span>
+        </a>
+        <button class="asistente-llamado__cerrar" type="button" aria-label="Cerrar" data-llamado-cerrar>×</button>
+    </div>
+</section>

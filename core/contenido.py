@@ -15,12 +15,13 @@ CONTACTO = {
 # Enlaces del menú. Los de dos valores son secciones de la landing (#id); los
 # de tres llevan a otra página por su nombre de URL. La Bitácora va a su
 # página y no a #bitacora porque esa sección se oculta mientras no haya
-# artículos publicados. Asistente IA se añade cuando exista su app.
+# artículos publicados.
 MENU = [
     ('inicio', 'Inicio'),
     ('nosotros', 'Nosotros'),
     ('servicios', 'Servicios'),
     ('bitacora', 'Bitácora', 'blog:lista'),
+    ('asistente', 'Asistente IA'),
     ('contacto', 'Contacto'),
 ]
 

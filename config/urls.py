@@ -25,6 +25,7 @@ urlpatterns = [
     # Los navegadores piden /favicon.ico solos, sin mirar el HTML
     path('favicon.ico', favicon),
     path('', include('apps.blog.urls')),
+    path('', include('apps.bots.urls')),
     path('', include('apps.landing.urls')),
 ]
 

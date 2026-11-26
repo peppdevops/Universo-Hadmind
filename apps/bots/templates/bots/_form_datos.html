@@ -1,0 +1,15 @@
+{# Formulario de datos dentro del chat. Va en un <template> y asistente.js lo pone como mensaje del bot cuando la entrevista termina. #}
+<form class="asistente-datos" data-datos novalidate>
+    <span>Para ver tu diagnóstico, déjanos tus datos. Solo te contactaremos para hablar de él.</span>
+    <input name="nombre" type="text" autocomplete="name" maxlength="150" placeholder="Tu nombre *" aria-label="Tu nombre" required>
+    <input name="empresa" type="text" autocomplete="organization" maxlength="200" placeholder="Empresa *" aria-label="Empresa" required>
+    <input name="telefono" type="tel" autocomplete="tel" maxlength="30" placeholder="WhatsApp (ej. 300 123 4567)" aria-label="WhatsApp">
+    <input name="correo" type="email" autocomplete="email" placeholder="Correo" aria-label="Correo">
+    <small>WhatsApp o correo: al menos uno.</small>
+    <label class="asistente-datos__acepta">
+        <input name="acepta" type="checkbox" required>
+        <span>Autorizo a HADMIND a tratar mis datos para contactarme sobre este diagnóstico (Ley 1581 de 2012).</span>
+    </label>
+    <p class="asistente-datos__error" data-error-datos role="alert" hidden></p>
+    <button class="asistente-btn" type="submit">VER MI DIAGNÓSTICO</button>
+</form>
