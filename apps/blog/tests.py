@@ -201,6 +201,13 @@ class RevisionTests(ConCarpetaTemporal):
         self.assertEqual(self.articulo.estado, Articulo.Estado.PUBLICADO)
         self.assertIsNotNone(self.articulo.publicado_en)
 
+    def test_politica_referer_no_rompe_csrf(self):
+        # Con "no-referrer" el navegador manda Origin: null al pulsar Publicar
+        # y Django (en https) responde 403 CSRF. Debe ser "same-origin".
+        r = self.client.get(self.url)
+        self.assertContains(r, '<meta name="referrer" content="same-origin">')
+        self.assertNotContains(r, 'no-referrer"')
+
     def test_descartar_desde_el_correo(self):
         self.client.post(self.url, {'accion': 'descartar'})
         self.articulo.refresh_from_db()
