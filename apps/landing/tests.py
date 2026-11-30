@@ -122,3 +122,17 @@ class SeoTests(TestCase):
         r = self.client.get('/no-existe/')
         self.assertEqual(r.status_code, 404)
         self.assertContains(r, 'No encontramos esta página', status_code=404)
+
+
+class PrivacidadTests(TestCase):
+    def test_pagina_de_politica_de_datos(self):
+        r = self.client.get(reverse('landing:privacidad'))
+        self.assertContains(r, 'Política de tratamiento de datos personales')
+        self.assertContains(r, 'OpenAI')       # se informa el envío al asistente
+        self.assertContains(r, '10 días hábiles')
+        self.assertContains(r, '1 de diciembre de 2026')
+
+    def test_enlazada_desde_el_pie_el_formulario_y_el_asistente(self):
+        html = self.client.get(reverse('landing:home')).content.decode()
+        # pie + formulario de contacto + formulario de datos del bot (en <template>)
+        self.assertGreaterEqual(html.count('href="/privacidad/"'), 3)

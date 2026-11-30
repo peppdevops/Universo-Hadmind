@@ -16,7 +16,7 @@ class PaginasSitemap(Sitemap):
     protocol = PROTOCOLO
 
     def items(self):
-        return [('landing:home', 1.0, 'weekly'), ('blog:lista', 0.8, 'weekly')]
+        return [('landing:home', 1.0, 'weekly'), ('blog:lista', 0.8, 'weekly'), ('landing:privacidad', 0.2, 'yearly')]
 
     def location(self, item):
         return reverse(item[0])
