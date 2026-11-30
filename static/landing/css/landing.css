@@ -684,6 +684,13 @@
     gap: 28px 24px;
 }
 
+/* Filas de dos campos cortos (Nombre/Apellido, Empresa/Cargo, Ubicación/Ciudad):
+   en celular siguen lado a lado; el formulario queda la mitad de largo. */
+.formulario__fila--corta {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+    gap: 28px 16px;
+}
+
 .campo {
     display: block;
     min-width: 0;
@@ -744,6 +751,50 @@
     justify-content: space-between;
     gap: 20px;
     margin-top: 4px;
+}
+
+.formulario__trampa {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.formulario__acepta {
+    display: flex;
+    flex: 1 1 220px;
+    max-width: 380px;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #8EA0BE;
+    cursor: pointer;
+}
+
+.formulario__acepta input {
+    width: 16px;
+    height: 16px;
+    margin: 1px 0 0;
+    flex: none;
+    accent-color: var(--azul);
+}
+
+.formulario__error {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: rgba(210, 59, 59, 0.16);
+    border: 1px solid rgba(210, 59, 59, 0.4);
+    color: #FFC9C9;
+    font-size: 13px;
+}
+
+.campo.con-error input,
+.campo.con-error select,
+.campo.con-error textarea {
+    border-bottom-color: #E05A5A;
 }
 
 .formulario__pie p {

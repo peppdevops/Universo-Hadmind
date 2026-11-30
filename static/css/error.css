@@ -1,0 +1,93 @@
+/* Páginas de error: 404 (con header y footer) y 500 (página sola). */
+
+.error-pagina {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 78vh;
+    padding: clamp(140px, 20vh, 200px) var(--margen-x) clamp(64px, 10vh, 120px);
+    background:
+        radial-gradient(60% 80% at 50% 0%, rgba(62, 131, 214, 0.32), rgba(62, 131, 214, 0) 70%),
+        var(--fondo);
+    text-align: center;
+}
+
+.error-pagina--sola {
+    min-height: 100vh;
+    padding-top: clamp(48px, 10vh, 96px);
+}
+
+.error-pagina__contenido {
+    max-width: 640px;
+}
+
+.error-pagina__codigo {
+    font-size: clamp(96px, 16vw, 180px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    background: linear-gradient(180deg, #6F9FDB 0%, rgba(62, 131, 214, 0.15) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.error-pagina__logo {
+    width: 120px;
+    margin: 0 auto 40px;
+}
+
+.error-pagina__titulo {
+    margin: 16px 0 0;
+    font-size: clamp(28px, 3.4vw, 44px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+}
+
+.error-pagina__bajada {
+    margin: 18px auto 0;
+    max-width: 480px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--texto-tenue);
+}
+
+.error-pagina__botones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 32px;
+}
+
+.error-pagina__boton {
+    display: inline-flex;
+    align-items: center;
+    height: 48px;
+    padding: 0 22px;
+    border: 1px solid rgba(232, 238, 249, 0.2);
+    border-radius: 999px;
+    color: var(--texto);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.error-pagina__boton:hover {
+    border-color: rgba(232, 238, 249, 0.5);
+    color: #FFFFFF;
+    transform: translateY(-1px);
+}
+
+.error-pagina__boton--principal {
+    border-color: var(--azul);
+    background: var(--azul);
+}
+
+.error-pagina__boton--principal:hover {
+    background: var(--azul-hover);
+    border-color: var(--azul-hover);
+}

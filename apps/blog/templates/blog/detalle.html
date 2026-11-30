@@ -6,14 +6,17 @@
 
 {% block extra_head %}
     <link rel="canonical" href="{{ url_absoluta }}">
-    {# Vista previa al compartir en WhatsApp, LinkedIn, etc. #}
+{% endblock %}
+
+{% block og %}
+    {# Vista previa al compartir en WhatsApp, LinkedIn, etc. (reemplaza la general de base.html) #}
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="HADMIND">
     <meta property="og:title" content="{{ articulo.titulo }}">
     <meta property="og:description" content="{{ articulo.resumen }}">
     <meta property="og:url" content="{{ url_absoluta }}">
-    {% if imagen_absoluta %}<meta property="og:image" content="{{ imagen_absoluta }}">
-    <meta name="twitter:card" content="summary_large_image">{% endif %}
+    <meta property="og:image" content="{% if imagen_absoluta %}{{ imagen_absoluta }}{% else %}{{ sitio.url_base }}{% static 'landing/img/compartir.jpg' %}{% endif %}">
+    <meta name="twitter:card" content="summary_large_image">
     <meta property="article:published_time" content="{{ articulo.publicado_en|date:'c' }}">
 {% endblock %}
 

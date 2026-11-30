@@ -2,6 +2,7 @@ from django.db import connection
 from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.templatetags.static import static
+from django.urls import reverse
 
 
 def salud(request):
@@ -20,3 +21,17 @@ def favicon(request):
     dirección se calcula en cada visita (no al arrancar) porque en producción
     el archivo lleva un código de versión en el nombre."""
     return redirect(static('favicon/favicon.ico'), permanent=True)
+
+
+# Lo que no debe aparecer en Google. El admin NO se nombra: su dirección es
+# secreta (ADMIN_URL) y ponerla aquí la publicaría. Sus páginas ya piden login.
+# Las imágenes (/media/) NO se bloquean: WhatsApp, LinkedIn y X las necesitan
+# para la vista previa al compartir un artículo.
+NO_INDEXAR = ['/cuenta/', '/api/', '/asistente/', '/contacto/', '/bitacora/revisar/']
+
+
+def robots(request):
+    """/robots.txt: deja pasar a los buscadores y les indica el sitemap."""
+    lineas = ['User-agent: *', *(f'Disallow: {ruta}' for ruta in NO_INDEXAR), '',
+              f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}"]
+    return HttpResponse('\n'.join(lineas) + '\n', content_type='text/plain')

@@ -288,3 +288,40 @@ def llamadas_de_la_semana(usuario=None):
         .order_by('-total')
     )
     return list(filas)
+
+
+# --- Leads que llegan de la web (formulario de contacto y asistente IA) ------
+
+def registrar_lead(*, empresa, nombre='', telefono='', correo='', ciudad='', rubro='', fuente, notas):
+    """Crea el contacto, o completa el que ya existía con ese teléfono o correo:
+    nunca se duplica ni se pisa lo que el equipo ya escribió. En los dos casos
+    queda en la agenda de hoy para llamarlo pronto. El teléfono y el correo
+    deben llegar normalizados (como los deja normalizar_telefono / _correo).
+
+    Va dentro de una transacción: si quien lo llama guarda algo más (la
+    conversación del bot), debe llamarlo dentro de su propio atomic().
+    """
+    filtro = Q()
+    if telefono:
+        filtro |= Q(telefono=telefono)
+    if correo:
+        filtro |= Q(correo__iexact=correo)
+
+    with transaction.atomic():
+        contacto = Contacto.objects.select_for_update().filter(filtro).first() if filtro else None
+        if contacto:
+            contacto.notas = f'{notas}\n\n{contacto.notas}'.strip()
+            contacto.proxima_llamada = timezone.now()
+            contacto.save()
+            return contacto
+        return Contacto.objects.create(
+            empresa=empresa[:200],
+            nombre_contacto=nombre[:150],
+            telefono=telefono,
+            correo=correo,
+            ciudad=ciudad[:100],
+            rubro=rubro[:100],
+            fuente=fuente,
+            proxima_llamada=timezone.now(),
+            notas=notas,
+        )

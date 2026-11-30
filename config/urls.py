@@ -2,10 +2,12 @@ from allauth.account.decorators import secure_admin_login
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from django.views.generic import RedirectView
 
-from core.views import favicon, salud
+from core.sitemaps import SITEMAPS
+from core.views import favicon, robots, salud
 
 # El login propio del admin (solo usuario y contraseña) se cambia por el de
 # allauth, que pide además el código del celular. Sin esto, /admin/login/
@@ -24,7 +26,12 @@ urlpatterns = [
     path('salud/', salud, name='salud'),
     # Los navegadores piden /favicon.ico solos, sin mirar el HTML
     path('favicon.ico', favicon),
+    path('robots.txt', robots),
+    path('sitemap.xml', sitemap, {'sitemaps': SITEMAPS}, name='sitemap'),
+    # Direcciones del sitio viejo (estático) que la gente aún puede tener guardadas
+    path('index.html', RedirectView.as_view(pattern_name='landing:home', permanent=True)),
     path('', include('apps.blog.urls')),
+    path('', include('apps.bots.urls')),
     path('', include('apps.landing.urls')),
 ]
 

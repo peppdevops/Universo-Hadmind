@@ -21,6 +21,9 @@ def sitio(request):
             'servicios': contenido.SERVICIOS,
             # Para la franja que avisa al equipo que el sitio está oculto
             'en_remodelacion': settings.SITIO_EN_REMODELACION,
+            # Dirección pública sin "/" final, para enlaces completos (vista
+            # previa al compartir). Sin SITIO_URL, la de la petición.
+            'url_base': settings.SITIO_URL or request.build_absolute_uri('/').rstrip('/'),
         },
     }
 

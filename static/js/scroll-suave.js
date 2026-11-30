@@ -71,6 +71,9 @@
         arrancar();
     }
 
+    // Para otros scripts (el robot del asistente lleva al chat con el mismo viaje)
+    window.viajeSuaveA = viajarA;
+
     // ¿El elemento bajo el ratón puede desplazarse por sí mismo (p. ej. un chat)?
     function tieneScrollPropio(el, dy) {
         for (; el && el !== document.body; el = el.parentElement) {

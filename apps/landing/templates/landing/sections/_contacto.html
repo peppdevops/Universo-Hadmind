@@ -14,13 +14,16 @@
             </div>
 
             <div class="contacto__tarjeta">
-                {# Temporal: hasta tener el modelo Lead del CRM, el envío abre WhatsApp con la consulta escrita (contacto.js) #}
+                {# Lo enviado entra al CRM como contacto con fuente "Cotización web" (contacto.js → landing:contacto) #}
                 <div data-form-panel>
                     <div class="etiqueta etiqueta--simple">PREGÚNTANOS LO QUE QUIERAS</div>
                     <h3 class="contacto__subtitulo">¿Cómo podemos ayudarte?</h3>
                     <p class="contacto__ayuda">Completa tus datos y cuéntanos brevemente sobre tu consulta.</p>
 
-                    <form class="formulario" data-form-contacto data-whatsapp="{{ sitio.contacto.whatsapp_url }}">
+                    <form class="formulario" method="post" action="{% url 'landing:contacto' %}" data-form-contacto novalidate>
+                        {% csrf_token %}
+                        {# Trampa para robots: oculto para las personas (contacto.js no lo toca) #}
+                        <div class="formulario__trampa" aria-hidden="true"><label>Sitio web <input name="sitio_web" type="text" tabindex="-1" autocomplete="off"></label></div>
                         <label class="campo">
                             <span>Motivo de tu consulta *</span>
                             <select name="motivo" required>
@@ -28,7 +31,7 @@
                                 {% for motivo in motivos_consulta %}<option>{{ motivo }}</option>{% endfor %}
                             </select>
                         </label>
-                        <div class="formulario__fila">
+                        <div class="formulario__fila formulario__fila--corta">
                             <label class="campo"><span>Nombre *</span><input name="nombre" type="text" autocomplete="given-name" required></label>
                             <label class="campo"><span>Apellido *</span><input name="apellido" type="text" autocomplete="family-name" required></label>
                         </div>
@@ -36,11 +39,11 @@
                             <label class="campo"><span>Correo empresarial *</span><input name="correo" type="email" autocomplete="email" required></label>
                             <label class="campo"><span>Teléfono *</span><input name="telefono" type="tel" autocomplete="tel" required></label>
                         </div>
-                        <div class="formulario__fila">
+                        <div class="formulario__fila formulario__fila--corta">
                             <label class="campo"><span>Empresa *</span><input name="empresa" type="text" autocomplete="organization" required></label>
                             <label class="campo"><span>Cargo</span><input name="cargo" type="text" autocomplete="organization-title"></label>
                         </div>
-                        <div class="formulario__fila">
+                        <div class="formulario__fila formulario__fila--corta">
                             <label class="campo"><span>Ubicación *</span><input name="ubicacion" type="text" placeholder="País o región" autocomplete="country-name" required></label>
                             <label class="campo"><span>Ciudad</span><input name="ciudad" type="text" autocomplete="address-level2"></label>
                         </div>
@@ -52,8 +55,9 @@
                                 {% for origen in origenes %}<option>{{ origen }}</option>{% endfor %}
                             </select>
                         </label>
+                        <p class="formulario__error" role="alert" hidden data-form-error></p>
                         <div class="formulario__pie">
-                            <p>Al enviar este formulario aceptas que HADMIND utilice tus datos para responder tu consulta.</p>
+                            <label class="formulario__acepta"><input name="acepta" type="checkbox" required> <span>Autorizo a HADMIND a tratar mis datos para responder mi consulta (Ley 1581 de 2012).</span></label>
                             <button class="boton-pildora" type="submit">Enviar consulta <span aria-hidden="true">→</span></button>
                         </div>
                     </form>
@@ -61,9 +65,9 @@
                 </div>
 
                 <div class="contacto__enviado" role="status" hidden data-form-enviado>
-                    <div class="etiqueta etiqueta--simple">CONSULTA LISTA</div>
+                    <div class="etiqueta etiqueta--simple">CONSULTA RECIBIDA</div>
                     <h3 class="contacto__subtitulo">Gracias, <span data-form-nombre></span>.</h3>
-                    <p class="contacto__ayuda">Abrimos WhatsApp con tu consulta ya escrita. Solo tienes que enviar el mensaje y nuestro equipo te responderá muy pronto.</p>
+                    <p class="contacto__ayuda">Nuestro equipo ya tiene tu consulta y te contactará muy pronto. Si es urgente, escríbenos por <a href="{{ sitio.contacto.whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>.</p>
                     <button class="boton-contorno" type="button" data-form-otra>Enviar otra consulta</button>
                 </div>
             </div>
