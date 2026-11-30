@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.core.cache import cache
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -28,6 +30,14 @@ def home(request):
         'articulos_bitacora': articulos_para_inicio(),
         'asistente': contexto_seccion(request),
     })
+
+
+# Fecha desde la que rige la política de datos. Cambiarla al publicar una versión nueva.
+VIGENCIA_PRIVACIDAD = date(2026, 12, 1)
+
+
+def privacidad(request):
+    return render(request, 'landing/privacidad.html', {'vigencia': VIGENCIA_PRIVACIDAD})
 
 
 @require_POST

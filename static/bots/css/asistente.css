@@ -1019,3 +1019,8 @@
         gap: 10px;
     }
 }
+
+.asistente-datos__acepta a {
+    color: inherit;
+    text-decoration: underline;
+}

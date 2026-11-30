@@ -891,3 +891,8 @@
     margin-top: clamp(80px, 12vh, 140px);
     background: linear-gradient(90deg, rgba(62, 131, 214, 0), rgba(62, 131, 214, 0.45) 20%, rgba(62, 131, 214, 0.45) 80%, rgba(62, 131, 214, 0));
 }
+
+.formulario__acepta a {
+    color: inherit;
+    text-decoration: underline;
+}

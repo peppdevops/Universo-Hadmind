@@ -1,0 +1,83 @@
+/* Páginas legales (política de datos): cabecera oscura y texto en fondo claro. */
+
+.legal-cabeza {
+    padding: clamp(130px, 18vh, 190px) var(--margen-x) clamp(40px, 6vh, 64px);
+    background:
+        radial-gradient(60% 120% at 85% 0%, rgba(62, 131, 214, 0.35), rgba(62, 131, 214, 0) 70%),
+        var(--fondo);
+}
+
+.legal-cabeza__contenido,
+.legal {
+    max-width: 780px;
+    margin: 0 auto;
+}
+
+.legal-etiqueta {
+    display: inline-flex;
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+}
+
+.legal-cabeza__titulo {
+    margin: 18px 0 0;
+    font-size: clamp(30px, 3.6vw, 48px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+}
+
+.legal-cabeza__bajada {
+    margin: 14px 0 0;
+    color: var(--texto-tenue);
+}
+
+.legal {
+    padding: clamp(40px, 6vh, 64px) var(--margen-x) var(--seccion-y);
+    box-sizing: content-box;
+    color: #33415C;
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+main:has(.legal) {
+    background: #FFFFFF;
+}
+
+.legal h2 {
+    margin: 40px 0 12px;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--texto-oscuro);
+}
+
+.legal ul {
+    padding-left: 20px;
+}
+
+.legal li {
+    margin-bottom: 8px;
+}
+
+.legal a {
+    color: var(--azul-oscuro);
+    text-decoration: underline;
+}
+
+.legal strong {
+    color: var(--texto-oscuro);
+}
+
+/* Lo que falta completar en el borrador */
+.legal .pendiente {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: #FFF1A8;
+    color: #5A4500;
+}
