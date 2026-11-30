@@ -138,6 +138,54 @@
     will-change: transform;
 }
 
+/* Globo "¡Aquí estoy!" al llegar el robot a su sitio (asistente.js) */
+.asistente__aviso {
+    position: absolute;
+    z-index: 6;
+    top: 4%;
+    right: -6%;
+    padding: 12px 16px;
+    background: #FFFFFF;
+    border: 1px solid rgba(62, 131, 214, 0.3);
+    border-radius: 16px 16px 16px 4px;
+    box-shadow: 0 18px 40px -16px rgba(2, 6, 23, 0.45);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--texto-oscuro);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+    transform-origin: 0 100%;
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.asistente__aviso.esta-visible {
+    opacity: 1;
+    transform: none;
+}
+
+.asistente__flecha {
+    display: inline-block;
+    color: var(--azul);
+    animation: asistente-flecha 0.9s ease-in-out infinite;
+}
+
+@keyframes asistente-flecha {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(5px); }
+}
+
+/* El chat brilla dos veces para llevar la mirada hacia él */
+.asistente-panel--llamando {
+    animation: asistente-brillo 1.2s ease-in-out 2;
+}
+
+@keyframes asistente-brillo {
+    0%, 100% { box-shadow: 0 40px 80px -40px rgba(2, 6, 23, 0.45), 0 0 0 0 rgba(62, 131, 214, 0); }
+    50% { box-shadow: 0 40px 80px -40px rgba(2, 6, 23, 0.45), 0 0 0 6px rgba(62, 131, 214, 0.45); }
+}
+
 /* ---------- Robot (piezas del boceto) ---------- */
 
 .robot {
@@ -921,6 +969,30 @@
 
     .asistente-llamado__texto strong {
         font-size: 13px;
+    }
+
+    /* En celular el chat queda debajo del robot: la flecha apunta abajo */
+    .asistente__aviso {
+        top: auto;
+        bottom: 6%;
+        right: 50%;
+        transform: translate(50%, 8px) scale(0.9);
+        transform-origin: 50% 100%;
+        font-size: 14px;
+    }
+
+    .asistente__aviso.esta-visible {
+        transform: translateX(50%);
+    }
+
+    .asistente__flecha {
+        transform: rotate(90deg);
+        animation-name: asistente-flecha-abajo;
+    }
+
+    @keyframes asistente-flecha-abajo {
+        0%, 100% { transform: rotate(90deg) translateX(0); }
+        50% { transform: rotate(90deg) translateX(5px); }
     }
 
     /* El robot va al 62 % (asistente.js): la escena se encoge con él */

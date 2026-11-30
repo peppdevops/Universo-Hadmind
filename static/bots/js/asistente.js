@@ -254,6 +254,34 @@
     $('[data-llamado-cerrar]').addEventListener('click', () => { llamadoCerrado = true; });
 
     // ======================================================================
+    // Llegada: cuando el robot vuelve de la esquina a su sitio, que se note
+    // que es el mismo y que el chat está al lado (brinco + saludo + globo +
+    // brillo del chat).
+    // ======================================================================
+    const aviso = $('[data-robot-aviso]');
+    const panel = $('.asistente-panel');
+    let estuvoEnEsquina = false, ultimaLlegada = -Infinity, temporizadorAviso;
+
+    function detectarLlegada(ahora) {
+        if (robot.enSitio < 0.3) estuvoEnEsquina = true;
+        if (!estuvoEnEsquina || robot.enSitio < 0.97) return;
+        estuvoEnEsquina = false;
+        if (ahora - ultimaLlegada < 20000) return;  // no cansar si sube y baja
+        ultimaLlegada = ahora;
+        brincar();
+        robot.saludoHasta = ahora + 2200;
+        aviso.classList.add('esta-visible');
+        panel.classList.remove('asistente-panel--llamando');
+        void panel.offsetWidth;  // reinicia la animación si ya la tenía
+        panel.classList.add('asistente-panel--llamando');
+        clearTimeout(temporizadorAviso);
+        temporizadorAviso = setTimeout(() => {
+            aviso.classList.remove('esta-visible');
+            panel.classList.remove('asistente-panel--llamando');
+        }, 5000);
+    }
+
+    // ======================================================================
     // Bucle de animación
     // ======================================================================
     if (sinMovimiento.matches) {
@@ -265,6 +293,7 @@
             acoplar();
             animarRobot(ahora);
             actualizarLlamado(ahora);
+            detectarLlegada(ahora);
             requestAnimationFrame(cuadro);
         };
         requestAnimationFrame(cuadro);
