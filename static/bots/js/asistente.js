@@ -75,7 +75,8 @@
         robot.dockP = robot.dockP === null ? crudo : robot.dockP + (crudo - robot.dockP) * 0.1;
         if (Math.abs(crudo - robot.dockP) < 0.001) robot.dockP = crudo;
         const q = robot.dockP, p = q * q * (3 - 2 * q);
-        const s0 = movil ? 0.22 : 0.3, escala = s0 + (1 - s0) * p, m = movil ? 8 : 14;
+        // En celular, en su sitio, el robot va al 62 %: si no, ocupa media pantalla antes del chat
+        const s0 = movil ? 0.22 : 0.3, tamano = movil ? 0.62 : 1, escala = s0 + (tamano - s0) * p, m = movil ? 8 : 14;
         const tx = vw - m - (movil ? 14 : 24) - 160 * s0, ty = vh - m - (movil ? 12 : 20) - 200 * s0;
         muelle.style.transform = `translate3d(${(tx - nx) * (1 - p)}px, ${(ty - ny) * (1 - p)}px, 0) scale(${escala})`;
         // Pequeño, el borde se dibuja más grueso y oscuro para que se distinga
@@ -227,11 +228,16 @@
     // ======================================================================
     const llamado = $('[data-llamado]');
     const llamadoListoEn = performance.now() + 3000;
-    let llamadoCerrado = false, llamadoVisible = false;
+    // Se ve unos segundos y se esconde sola: en celular taparía el contenido.
+    // El robot sigue en la esquina y se puede tocar.
+    const LLAMADO_DURA = 9000;
+    let llamadoCerrado = false, llamadoVisible = false, llamadoDesde = 0;
 
     function actualizarLlamado(ahora) {
         const menuAbierto = document.documentElement.classList.contains('menu-abierto');
-        const ver = ahora > llamadoListoEn && !llamadoCerrado && robot.enSitio < 0.3 && !menuAbierto;
+        let ver = ahora > llamadoListoEn && !llamadoCerrado && robot.enSitio < 0.3 && !menuAbierto;
+        if (ver && !llamadoDesde) llamadoDesde = ahora;
+        if (llamadoDesde && ahora - llamadoDesde > LLAMADO_DURA) { llamadoCerrado = true; ver = false; }
         if (ver !== llamadoVisible) {
             llamadoVisible = ver;
             llamado.classList.toggle('esta-visible', ver);

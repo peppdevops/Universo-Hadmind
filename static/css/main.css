@@ -507,14 +507,21 @@ a:focus-visible {
     color: var(--texto-suave);
 }
 
-/* En una sola columna, la segunda lista de servicios continúa la primera */
+/* Celular: dos columnas (la marca arriba a lo ancho). Así los 11 servicios
+   quedan lado a lado (6 + 5) y Empresa junto a Contacto, en vez de una lista
+   larguísima. */
 @media (max-width: 520px) {
-    .pie__grupo--continua {
-        margin-top: calc(10px - clamp(36px, 4vw, 56px));
+    .pie__columnas {
+        grid-template-columns: 1fr 1fr;
+        gap: 36px 20px;
     }
 
-    .pie__grupo--continua .pie__titulo {
-        display: none;
+    .pie__marca {
+        grid-column: 1 / -1;
+    }
+
+    .pie__lista a {
+        font-size: 14px;
     }
 }
 

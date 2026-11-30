@@ -3,17 +3,15 @@
 Lo que normalmente se ajusta (cómo habla el bot, qué pregunta, los límites)
 está arriba del todo.
 """
-import hashlib
 from datetime import timedelta
 
-from axes.helpers import get_client_ip_address
-from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
 from apps.crm.models import Contacto
+from apps.crm.services import registrar_lead
 from core import contenido
+from core.utils import huella_ip
 
 from . import ia
 from .models import Conversacion
@@ -148,12 +146,6 @@ class Limite(Exception):
 
 # --- Conversación -----------------------------------------------------------
 
-def huella_ip(request):
-    """Hash de la IP con la SECRET_KEY: sirve para contar, no para identificar."""
-    ip = get_client_ip_address(request) or ''
-    return hashlib.sha256(f'{settings.SECRET_KEY}:{ip}'.encode()).hexdigest()
-
-
 def conversacion_de_sesion(request):
     id_ = request.session.get('bot_conversacion')
     if not id_:
@@ -251,35 +243,14 @@ def notas_para_crm(conversacion, diagnostico):
 
 
 def guardar_lead(conversacion, datos, diagnostico):
-    """Crea el contacto en el CRM (fuente "Bot"), o completa las notas del que
-    ya existía con ese teléfono o correo: nunca se duplica ni se pisa nada."""
-    notas = notas_para_crm(conversacion, diagnostico)
-    filtro = Q()
-    if datos['telefono']:
-        filtro |= Q(telefono=datos['telefono'])
-    if datos['correo']:
-        filtro |= Q(correo__iexact=datos['correo'])
-
+    """Deja el lead en el CRM (fuente "Bot") y cierra la conversación."""
     with transaction.atomic():
-        contacto = Contacto.objects.select_for_update().filter(filtro).first()
-        if contacto:
-            contacto.notas = f'{notas}\n\n{contacto.notas}'.strip()
-            # Volvió a interesarse: que salga en la agenda de hoy.
-            contacto.proxima_llamada = timezone.now()
-            contacto.save()
-        else:
-            contacto = Contacto.objects.create(
-                empresa=datos['empresa'],
-                nombre_contacto=datos['nombre'],
-                telefono=datos['telefono'],
-                correo=datos['correo'],
-                rubro=diagnostico['rubro'][:100],
-                ciudad=diagnostico['ciudad'][:100],
-                fuente=Contacto.Fuente.BOT,
-                # Sale en la agenda de hoy del CRM para llamarlo pronto.
-                proxima_llamada=timezone.now(),
-                notas=notas,
-            )
+        contacto = registrar_lead(
+            empresa=datos['empresa'], nombre=datos['nombre'],
+            telefono=datos['telefono'], correo=datos['correo'],
+            ciudad=diagnostico['ciudad'], rubro=diagnostico['rubro'],
+            fuente=Contacto.Fuente.BOT, notas=notas_para_crm(conversacion, diagnostico),
+        )
         conversacion.contacto = contacto
         conversacion.diagnostico = diagnostico
         conversacion.estado = Conversacion.Estado.TERMINADA

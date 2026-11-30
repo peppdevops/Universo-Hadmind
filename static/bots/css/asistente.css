@@ -912,6 +912,25 @@
     .asistente-llamado {
         right: 16px;
         bottom: 118px;
+        max-width: 200px;
+    }
+
+    .asistente-llamado__globo {
+        padding: 10px 34px 10px 12px;
+    }
+
+    .asistente-llamado__texto strong {
+        font-size: 13px;
+    }
+
+    /* El robot va al 62 % (asistente.js): la escena se encoge con él */
+    .asistente__escena {
+        min-height: 280px;
+    }
+
+    .asistente__grid {
+        margin-top: 24px;
+        gap: 8px;
     }
 }
 

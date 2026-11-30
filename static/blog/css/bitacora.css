@@ -577,3 +577,40 @@
         transition: none;
     }
 }
+
+/* ---------- Celular: en el inicio, la noticia más nueva grande y las otras en filas compactas ---------- */
+
+@media (max-width: 600px) {
+    .bitacora-inicio .bitacora-grid {
+        gap: 12px;
+    }
+
+    .bitacora-inicio .bitacora-tarjeta:not(:first-child) .bitacora-tarjeta__enlace {
+        flex-direction: row;
+        border-radius: 14px;
+    }
+
+    .bitacora-inicio .bitacora-tarjeta:not(:first-child) .bitacora-tarjeta__imagen {
+        flex: 0 0 104px;
+        aspect-ratio: auto;
+        min-height: 104px;
+    }
+
+    .bitacora-inicio .bitacora-tarjeta:not(:first-child) .bitacora-tarjeta__cuerpo {
+        padding: 12px 14px;
+    }
+
+    .bitacora-inicio .bitacora-tarjeta:not(:first-child) .bitacora-tarjeta__titulo {
+        margin-top: 6px;
+        font-size: 15px;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .bitacora-inicio .bitacora-tarjeta:not(:first-child) .bitacora-tarjeta__fecha {
+        padding-top: 8px;
+        font-size: 12px;
+    }
+}

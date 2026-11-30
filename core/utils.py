@@ -1,5 +1,6 @@
 """Utilidades compartidas entre apps (CRM, formularios de la landing, bots...)."""
 
+import hashlib
 import re
 import unicodedata
 
@@ -102,3 +103,13 @@ def telefono_legible(telefono):
 def pesos(valor):
     """1250000 -> "$1.250.000" (pesos colombianos, sin decimales, punto de miles)."""
     return '$' + f'{valor:,}'.replace(',', '.')
+
+
+def huella_ip(request):
+    """Hash de la IP del visitante con la SECRET_KEY: sirve para contar envíos
+    (límites contra abuso) sin guardar la IP, que es un dato personal."""
+    from axes.helpers import get_client_ip_address
+    from django.conf import settings
+
+    ip = get_client_ip_address(request) or ''
+    return hashlib.sha256(f'{settings.SECRET_KEY}:{ip}'.encode()).hexdigest()

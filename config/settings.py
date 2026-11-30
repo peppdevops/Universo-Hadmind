@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'whitenoise.runserver_nostatic',  # en desarrollo también sirve WhiteNoise (sin caché vieja)
     'django.contrib.staticfiles',
+    'django.contrib.sitemaps',
     # Login con verificación en 2 pasos (código del celular) y bloqueo de intentos
     'allauth',
     'allauth.account',
