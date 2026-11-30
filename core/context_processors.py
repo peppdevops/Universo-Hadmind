@@ -4,6 +4,11 @@ from django.urls import reverse
 from . import contenido
 
 
+def hay_bitacora():
+    from apps.blog.models import Articulo
+    return Articulo.objects.publicados().exists()
+
+
 def sitio(request):
     """Expone el contenido compartido como {{ sitio.* }} en todas las plantillas."""
     home = reverse('landing:home')
@@ -11,6 +16,9 @@ def sitio(request):
     for i, (id_, etiqueta, *url) in enumerate(contenido.MENU, start=1):
         if url:
             href = reverse(url[0])
+        elif id_ == 'bitacora' and not hay_bitacora():
+            # Sin artículos la sección no se muestra: mejor su página que un ancla vacía
+            href = reverse('blog:lista')
         else:
             href = home if id_ == 'inicio' else f'{home}#{id_}'
         menu.append({'num': f'{i:02d}', 'etiqueta': etiqueta, 'href': href})

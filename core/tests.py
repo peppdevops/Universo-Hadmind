@@ -4,6 +4,23 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 
+class MenuBitacoraTests(TestCase):
+    def enlace(self):
+        from django.test import RequestFactory
+        from core.context_processors import sitio
+        menu = sitio(RequestFactory().get('/'))['sitio']['menu']
+        return next(i['href'] for i in menu if i['etiqueta'] == 'Bitácora')
+
+    def test_con_articulos_lleva_a_la_seccion_de_la_landing(self):
+        from apps.blog.models import Articulo
+        Articulo.objects.create(titulo='Uno', slug='uno', resumen='r', contenido='c',
+                                estado=Articulo.Estado.PUBLICADO)
+        self.assertEqual(self.enlace(), '/#bitacora')
+
+    def test_sin_articulos_lleva_a_su_pagina(self):
+        self.assertEqual(self.enlace(), reverse('blog:lista'))
+
+
 class SitioContextTests(TestCase):
     def test_sitio_disponible_en_plantillas(self):
         response = self.client.get(reverse('landing:home'))
