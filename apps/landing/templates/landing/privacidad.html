@@ -2,10 +2,9 @@
 {% load static %}
 {% comment %}
 Política de tratamiento de datos personales (Ley 1581 de 2012 y Decreto 1377 de
-2013, compilado en el Decreto 1074 de 2015). BORRADOR: lo marcado con
-<mark class="pendiente"> falta completarlo, y el texto debe revisarlo un abogado
-antes de quitar el aviso de remodelación. Los datos de contacto salen de
-core/contenido.py.
+2013, compilado en el Decreto 1074 de 2015). Debe revisarla un abogado antes de
+quitar el aviso de remodelación. Si cambia, actualizar VIGENCIA_PRIVACIDAD en
+apps/landing/views.py. Los datos de contacto salen de core/contenido.py.
 {% endcomment %}
 
 {% block title %}Política de tratamiento de datos personales · HADMIND{% endblock %}
@@ -29,9 +28,9 @@ core/contenido.py.
 
         <h2>1. Quién es el responsable de tus datos</h2>
         <ul>
-            <li><strong>Responsable:</strong> <mark class="pendiente">[Razón social o nombre completo de quien responde por HADMIND]</mark></li>
-            <li><strong>NIT o cédula:</strong> <mark class="pendiente">[NIT o número de cédula]</mark></li>
-            <li><strong>Dirección:</strong> <mark class="pendiente">[Dirección física]</mark>, {{ c.sede }}</li>
+            {# Persona natural (HADMIND aún no está registrada). La cédula NO se publica: la ley no la pide aquí. Al registrar la empresa, poner razón social y NIT. #}
+            <li><strong>Responsable:</strong> Juan Miguel Vélez Vanegas, persona natural, que opera con el nombre comercial HADMIND</li>
+            <li><strong>Dirección:</strong> Calle 34 # 50A-14, {{ c.sede }}</li>
             <li><strong>Correo:</strong> <a href="mailto:{{ c.correo }}">{{ c.correo }}</a></li>
             <li><strong>Teléfono:</strong> <a href="tel:{{ c.telefono_href }}">{{ c.telefono }}</a></li>
         </ul>
