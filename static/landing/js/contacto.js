@@ -50,6 +50,7 @@
             try { datos = await r.json(); } catch (e) { datos = { error: 'Algo salió mal. Recarga la página e intenta de nuevo.' }; }
             if (r.ok) {
                 nombre.textContent = datos.nombre;
+                if (window.hadmindEvento) window.hadmindEvento('generate_lead', { metodo: 'formulario' });
                 panel.hidden = true;
                 enviado.hidden = false;
                 enviado.scrollIntoView({ block: 'center' });

@@ -182,6 +182,10 @@ BOT_MODELO = os.environ.get('BOT_MODELO', 'gpt-5-mini')
 # Segundos máximos esperando a OpenAI (gunicorn espera 90: ver docker-compose.prod.yml)
 BOT_TIEMPO_MAXIMO = 60
 
+# Google Analytics 4 (G-XXXXXXXXXX). Vacío = no se carga ni sale el aviso de
+# cookies. Solo se carga si el visitante acepta (partials/_analitica.html).
+GOOGLE_ANALYTICS_ID = os.environ.get('GOOGLE_ANALYTICS_ID', '').strip()
+
 # 1 = los visitantes solo ven "Estamos en remodelación" (core/middleware.py);
 # el equipo con sesión en el admin ve el sitio completo. 0 = sitio público.
 SITIO_EN_REMODELACION = os.environ.get('SITIO_EN_REMODELACION', '0') == '1'
@@ -329,8 +333,7 @@ if not DEBUG:
 
 # Avisos de "manage.py check --deploy" revisados y aceptados a propósito:
 SILENCED_SYSTEM_CHECKS = [
-    # Django no envía correos: los de la Bitácora los manda n8n y no hay
-    # recuperación de contraseña por correo. Si un día se necesita, configurar SMTP.
+    # Sin CORREO_CLAVE_APP los avisos van a la consola (desarrollo y tests).
     'mail.E001',
     # http → https lo hace Nginx (Certbot). Si lo hiciera Django, el chequeo de
     # salud de Docker (http://localhost:8000/salud/ dentro del contenedor) fallaría.
@@ -407,8 +410,57 @@ if 'test' in sys.argv:
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+# Django solo manda correos para avisar fallas (core/avisos.py). Usa Gmail con
+# una contraseña de aplicación (la misma que usa n8n). Sin clave en el .env, los
+# correos se muestran en la consola (desarrollo).
+CORREO_CLAVE_APP = os.environ.get('CORREO_CLAVE_APP', '').replace(' ', '')
+CORREO_AVISOS = os.environ.get('CORREO_AVISOS', 'hadmind@gmail.com')
+
+if CORREO_CLAVE_APP:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': 'smtp.gmail.com',
+                'port': 587,
+                'username': CORREO_AVISOS,
+                'password': CORREO_CLAVE_APP,
+                'use_tls': True,
+                'timeout': 15,
+            },
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
+
+DEFAULT_FROM_EMAIL = SERVER_EMAIL = f'HADMIND web <{CORREO_AVISOS}>'
+ADMINS = [CORREO_AVISOS]
+EMAIL_SUBJECT_PREFIX = '[HADMIND] '
+
+# Qué fallas llegan por correo (solo con DEBUG apagado): errores 500 del sitio
+# y errores de nuestras apps (p. ej. el asistente sin poder hablar con OpenAI).
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {
+        'solo_produccion': {'()': 'django.utils.log.RequireDebugFalse'},
+    },
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler'},
+        'correo': {
+            'level': 'ERROR',
+            'filters': ['solo_produccion'],
+            'class': 'core.avisos.AvisoPorCorreo',
+        },
+    },
+    'loggers': {
+        'django': {'handlers': ['consola', 'correo'], 'level': 'INFO'},
+        # Robots que llaman con otro dominio: ruido, no es una falla nuestra
+        'django.security.DisallowedHost': {'handlers': [], 'propagate': False},
+        'apps': {'handlers': ['consola', 'correo'], 'level': 'INFO'},
     },
 }

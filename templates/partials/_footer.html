@@ -69,6 +69,7 @@
             <span>© {% now "Y" %} HADMIND. Todos los derechos reservados.</span>
             <div class="pie__legal-enlaces">
                 <a href="{% url 'landing:privacidad' %}">Política de datos</a>
+                {% if sitio.analitica_id %}<button class="pie__cookies" type="button" data-cookies-preferencias>Cookies</button>{% endif %}
                 <a class="pie__arriba" href="#">Volver arriba <span aria-hidden="true">↑</span></a>
             </div>
         </div>

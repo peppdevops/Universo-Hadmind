@@ -1,0 +1,17 @@
+{% load static %}
+{% comment %}
+Google Analytics con aviso de cookies (Ley 1581). Nada de Google se carga hasta
+que la persona pulsa "Aceptar"; la decisión se guarda en su navegador y se puede
+cambiar con el botón "Cookies" del pie. Sin GOOGLE_ANALYTICS_ID, o para el
+equipo con sesión, no sale nada (sitio.analitica_id vacío).
+{% endcomment %}
+{% if sitio.analitica_id %}
+<div class="aviso-cookies" role="dialog" aria-labelledby="aviso-cookies-texto" hidden data-aviso-cookies>
+    <p id="aviso-cookies-texto">Usamos cookies de Google Analytics para saber cuántas personas visitan el sitio y mejorarlo. Nada de publicidad. <a href="{% url 'landing:privacidad' %}#cookies">Más información</a></p>
+    <div class="aviso-cookies__botones">
+        <button class="aviso-cookies__boton" type="button" data-cookies="no">Rechazar</button>
+        <button class="aviso-cookies__boton aviso-cookies__boton--si" type="button" data-cookies="si">Aceptar</button>
+    </div>
+</div>
+<script src="{% static 'js/analitica.js' %}" data-ga-id="{{ sitio.analitica_id }}" defer></script>
+{% endif %}

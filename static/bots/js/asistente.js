@@ -235,7 +235,9 @@
 
     function actualizarLlamado(ahora) {
         const menuAbierto = document.documentElement.classList.contains('menu-abierto');
-        let ver = ahora > llamadoListoEn && !llamadoCerrado && robot.enSitio < 0.3 && !menuAbierto;
+        // Mientras está el aviso de cookies, la burbuja espera (se taparían)
+        const avisoCookies = document.querySelector('[data-aviso-cookies]:not([hidden])');
+        let ver = ahora > llamadoListoEn && !llamadoCerrado && robot.enSitio < 0.3 && !menuAbierto && !avisoCookies;
         if (ver && !llamadoDesde) llamadoDesde = ahora;
         if (llamadoDesde && ahora - llamadoDesde > LLAMADO_DURA) { llamadoCerrado = true; ver = false; }
         if (ver !== llamadoVisible) {
@@ -389,6 +391,10 @@
                 return;
             }
             mensaje('bot', datos.respuesta);
+            // Primera respuesta de la persona: empezó a usar el asistente
+            if (window.hadmindEvento && chat.querySelectorAll('.asistente-msg--persona').length === 1) {
+                window.hadmindEvento('asistente_iniciado');
+            }
             alegrar();
             if (datos.listo) pedirDatos();
         } catch (e) {
@@ -427,6 +433,7 @@
                 const datos = await leer(r);
                 if (r.ok) {
                     burbuja.insertAdjacentHTML('afterend', datos.html);
+                    if (window.hadmindEvento) window.hadmindEvento('generate_lead', { metodo: 'asistente' });
                     burbuja.remove();
                     cerrado.hidden = false;
                     alegrar();
