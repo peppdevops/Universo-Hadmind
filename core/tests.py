@@ -346,3 +346,42 @@ class FaviconTests(TestCase):
                 r = self.client.get('/favicon.ico')
                 self.assertEqual(r.status_code, 301)
                 self.assertIn('favicon/favicon.ico', r['Location'])
+
+
+class AvisosPorCorreoTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_error_de_la_app_avisa_por_correo_una_sola_vez(self):
+        import logging
+        from django.core import mail
+        registro = logging.getLogger('apps.bots.ia')
+        registro.error('OpenAI respondió 500')
+        registro.error('OpenAI respondió 500')  # mismo problema: no repite
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('[HADMIND]', mail.outbox[0].subject)
+        self.assertEqual(mail.outbox[0].to, [settings.CORREO_AVISOS])
+
+    def test_host_falso_de_robots_no_avisa(self):
+        from django.core import mail
+        self.client.get('/', HTTP_HOST='robot.example')
+        self.assertEqual(len(mail.outbox), 0)
+
+
+@override_settings(GOOGLE_ANALYTICS_ID='G-PRUEBA123')
+class AnaliticaTests(TestCase):
+    def test_visitante_ve_aviso_de_cookies_y_google_no_se_carga_sin_aceptar(self):
+        html = self.client.get(reverse('landing:home')).content.decode()
+        self.assertIn('data-aviso-cookies', html)
+        self.assertIn('data-ga-id="G-PRUEBA123"', html)
+        # El script de Google lo agrega analitica.js solo tras "Aceptar"
+        self.assertNotIn('googletagmanager.com', html)
+
+    def test_el_equipo_no_se_cuenta(self):
+        staff = get_user_model().objects.create_user('equipo', password='x', is_staff=True)
+        self.client.force_login(staff)
+        self.assertNotContains(self.client.get(reverse('landing:home')), 'data-ga-id')
+
+    @override_settings(GOOGLE_ANALYTICS_ID='')
+    def test_sin_id_no_hay_aviso(self):
+        self.assertNotContains(self.client.get(reverse('landing:home')), 'data-aviso-cookies')
