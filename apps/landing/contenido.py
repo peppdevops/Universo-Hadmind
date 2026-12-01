@@ -4,6 +4,7 @@
 # (horas ahorradas, proyectos entregados...), se cambian aquí.
 METRICAS = [
     {'valor': '100%', 'texto': 'a la medida: cada sistema se diseña para tu proceso'},
+    {'valor': '3x', 'texto': 'más rápido desde la idea hasta el sistema en producción'},
     {'valor': '24/7', 'texto': 'operación continua de flujos e integraciones'},
 ]
 
