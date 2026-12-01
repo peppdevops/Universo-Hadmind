@@ -25,7 +25,7 @@ class HomeTests(TestCase):
 
     def test_home_sin_ejemplos_del_boceto(self):
         response = self.client.get(reverse('landing:home'))
-        for ejemplo in ('70%', 'Cliente 1', 'NOMBRE DE LA EMPRESA', 'class="testimonio"', 'data-clientes'):
+        for ejemplo in ('70%', 'Cliente 1', 'NOMBRE DE LA EMPRESA', 'class="testimonio"'):
             self.assertNotContains(response, ejemplo)
 
     def test_home_incluye_todas_las_secciones(self):

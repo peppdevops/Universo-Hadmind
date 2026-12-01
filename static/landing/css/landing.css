@@ -277,6 +277,11 @@
     scrollbar-width: none;
 }
 
+/* Si todos los logos caben (pocos clientes), la fila va centrada */
+.clientes--sin-flechas .clientes__lista {
+    justify-content: center;
+}
+
 .clientes__lista::-webkit-scrollbar {
     display: none;
 }

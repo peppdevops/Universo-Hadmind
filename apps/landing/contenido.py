@@ -22,7 +22,11 @@ NOSOTROS = {
 # (p. ej. 'landing/img/clientes/empresa.png'); sin logo se muestra el nombre. 'url' es opcional.
 # Vacío = la sección no se muestra. Ejemplo:
 # {'nombre': 'Empresa', 'logo': 'landing/img/clientes/empresa.png', 'url': 'https://...'},
-CLIENTES = []
+CLIENTES = [
+    {'nombre': 'Colchones Chaplin', 'logo': 'landing/img/clientes/colchones-chaplin.webp', 'url': ''},
+    {'nombre': 'Robótica Educativa Métodos Activos', 'logo': 'landing/img/clientes/robotica-educativa.png', 'url': ''},
+    {'nombre': 'Los Pasteles de Robert S.A.S.', 'logo': '', 'url': ''},
+]
 
 # None = no se muestra. Con permiso del cliente:
 # {'cita': '...', 'autor': 'CARGO · EMPRESA'}
