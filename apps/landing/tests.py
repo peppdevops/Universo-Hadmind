@@ -21,7 +21,12 @@ class HomeTests(TestCase):
 
     def test_home_muestra_metricas_con_valor_final(self):
         response = self.client.get(reverse('landing:home'))
-        self.assertContains(response, 'data-metrica-valor="70%">70%</div>', html=False)
+        self.assertContains(response, 'data-metrica-valor="24/7">24/7</div>', html=False)
+
+    def test_home_sin_ejemplos_del_boceto(self):
+        response = self.client.get(reverse('landing:home'))
+        for ejemplo in ('70%', 'Cliente 1', 'NOMBRE DE LA EMPRESA', 'class="testimonio"', 'data-clientes'):
+            self.assertNotContains(response, ejemplo)
 
     def test_home_incluye_todas_las_secciones(self):
         response = self.client.get(reverse('landing:home'))
