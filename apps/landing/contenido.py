@@ -5,7 +5,6 @@
 METRICAS = [
     {'valor': '100%', 'texto': 'a la medida: cada sistema se diseña para tu proceso'},
     {'valor': '24/7', 'texto': 'operación continua de flujos e integraciones'},
-    {'valor': '1', 'texto': 'solo equipo contigo, de la idea a la puesta en producción'},
 ]
 
 # Sección Nosotros: textos editables
