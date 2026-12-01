@@ -30,6 +30,7 @@
         </div>
     </div>
 
+    {% if testimonio %}
     <figure class="testimonio">
         <div class="testimonio__estrellas" role="img" aria-label="5 de 5 estrellas">
             <span aria-hidden="true">★★★★★</span>
@@ -37,4 +38,5 @@
         <blockquote class="testimonio__cita">“{{ testimonio.cita }}”</blockquote>
         <figcaption class="testimonio__autor">{{ testimonio.autor }}</figcaption>
     </figure>
+    {% endif %}
 </section>
