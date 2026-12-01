@@ -24,7 +24,7 @@ NOSOTROS = {
 # {'nombre': 'Empresa', 'logo': 'landing/img/clientes/empresa.png', 'url': 'https://...'},
 CLIENTES = [
     {'nombre': 'Colchones Chaplin', 'logo': 'landing/img/clientes/colchones-chaplin.webp', 'url': ''},
-    {'nombre': 'Robótica Educativa Métodos Activos', 'logo': 'landing/img/clientes/robotica-educativa.png', 'url': ''},
+    {'nombre': 'Remetodosactivos', 'logo': 'landing/img/clientes/robotica-educativa.png', 'url': ''},
     {'nombre': 'Los Pasteles de Robert S.A.S.', 'logo': '', 'url': ''},
 ]
 
