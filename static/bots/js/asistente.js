@@ -6,14 +6,18 @@
  *   el ratón. Al tocarlo da un brinco.
  * - Mientras la IA piensa, "piensa" (mira arriba, puntos sobre la cabeza);
  *   cuando responde, se alegra y "habla".
- * - Si la sección está más abajo en la página, el robot se encoge y viaja a
- *   la esquina inferior derecha; al llegar a la sección vuelve a su sitio.
- *   Sobre él aparece "¿Te ayudo con tu proyecto?" y al tocarlo lleva al chat.
+ * - Mientras la sección está más abajo, espera quieto en la esquina inferior
+ *   derecha. No se mueve con el scroll:
+ *   cuando la persona llega a la sección, viaja a su sitio en un solo
+ *   movimiento (y vuelve a la esquina si la persona sube otra vez).
  *
  * Chat: habla con /asistente/mensaje/ (OpenAI). Cuando el bot tiene lo
  * necesario pide los datos dentro del chat y muestra el diagnóstico.
+ * Las preguntas del bot aparecen letra por letra, y el diagnóstico se ve en
+ * vivo mientras la IA lo escribe (llega a pedazos); al terminar se cambia por
+ * la versión final, que es HTML armado por Django.
  * Todo lo que escribe la IA o la persona se pone con textContent: nunca se
- * interpreta como HTML. El diagnóstico llega como HTML armado por Django.
+ * interpreta como HTML.
  */
 (function () {
     const seccion = document.querySelector('[data-asistente]');
@@ -25,8 +29,6 @@
     // ======================================================================
     // Robot
     // ======================================================================
-    const escena = $('[data-robot-escena]');
-    const muelle = $('[data-robot-muelle]');
     const cuerpo = $('[data-robot]');
     const cabeza = $('[data-robot-cabeza]');
     const ojos = seccion.querySelectorAll('[data-robot-ojo]');
@@ -41,6 +43,9 @@
     const resplandor = $('[data-robot-resplandor]');
     const sombra = $('[data-robot-sombra]');
 
+    const escena = $('[data-robot-escena]');
+    const muelle = $('[data-robot-muelle]');
+
     const robot = {
         modo: 'idle',          // idle | listening | thinking | happy
         encima: false,
@@ -49,8 +54,84 @@
         mirar: { x: 0, y: 0 }, mirarAct: { x: 0, y: 0 },
         proxParpadeo: 0, doble: false,
         brazoI: null, brazoD: null,
-        dockP: null, enSitio: 1,  // 1 = en la sección; 0 = en la esquina
+        enSitio: 1,          // 1 = en la sección; 0 = en la esquina (con suavizado)
+        destino: null,       // 1 o 0: a dónde va
+        viajeDesde: 0, viajeInicio: 0,
     };
+
+    const VIAJE_MS = 900;
+
+    // ¿La persona ya llegó a la sección? Con un margen distinto para ir y
+    // para volver, así no titubea si se queda justo en el borde.
+    function llego(ny, vh) {
+        if (robot.destino === 1) return ny < vh * 1.0;
+        return ny < vh * 0.8;
+    }
+
+    // Con el robot fijo a la pantalla, la escena ya no lo contiene: se le da
+    // a mano el alto que tendría con él (el del CSS o el del robot).
+    function guardarAltoEscena() {
+        escena.style.minHeight = '';
+        const delCss = parseFloat(getComputedStyle(escena).minHeight) || 0;
+        escena.style.minHeight = Math.max(delCss, muelle.offsetHeight) + 'px';
+    }
+    window.addEventListener('resize', () => {
+        if (muelle.style.position === 'fixed') guardarAltoEscena();
+    });
+
+    // Pone el robot en la esquina o en su sitio. No sigue el scroll: solo
+    // cuando cambia el destino hace el viaje, que dura VIAJE_MS.
+    function acoplar(ahora) {
+        const r = escena.getBoundingClientRect();
+        const vw = window.innerWidth, vh = window.innerHeight, movil = vw < 768;
+        const nx = r.left + r.width / 2, ny = r.top + r.height / 2;
+
+        const destino = llego(ny, vh) ? 1 : 0;
+        if (robot.destino === null) {
+            robot.destino = destino;  // al cargar la página, sin viaje
+            robot.enSitio = destino;
+        } else if (destino !== robot.destino) {
+            robot.destino = destino;
+            robot.viajeDesde = robot.enSitio;
+            robot.viajeInicio = ahora;
+            if (destino === 1) {  // llegó: saluda al aterrizar
+                robot.brincoHasta = ahora + VIAJE_MS + 700;
+                robot.saludoHasta = ahora + VIAJE_MS + 2000;
+            }
+        }
+        const avance = Math.min(1, (ahora - robot.viajeInicio) / VIAJE_MS);
+        const suave = avance * avance * (3 - 2 * avance);
+        const p = robot.viajeDesde + (robot.destino - robot.viajeDesde) * (robot.viajeInicio ? suave : 1);
+        robot.enSitio = p;
+
+        // En celular, en su sitio, el robot va al 62 %: si no, ocupa media pantalla antes del chat
+        const s0 = movil ? 0.22 : 0.3, tamano = movil ? 0.62 : 1, escala = s0 + (tamano - s0) * p, m = movil ? 8 : 14;
+        // Centro del robot en la esquina, en coordenadas de la pantalla
+        const tx = vw - m - (movil ? 14 : 24) - 160 * s0, ty = vh - m - (movil ? 12 : 20) - 200 * s0;
+
+        if (p >= 1) {
+            // En su sitio: dentro de la sección, como cualquier contenido
+            muelle.style.position = '';
+            muelle.style.left = muelle.style.top = '';
+            muelle.style.transform = `scale(${escala})`;
+        } else {
+            // En la esquina o viajando: fijo a la pantalla (position: fixed).
+            // Así el navegador no lo arrastra con el scroll y no hay que
+            // corregirlo en cada cuadro (eso era lo que lo hacía titilar).
+            // La escena guarda su alto para que la página no salte.
+            if (muelle.style.position !== 'fixed') {
+                guardarAltoEscena();
+                muelle.style.position = 'fixed';
+                muelle.style.left = muelle.style.top = '0';
+            }
+            const cx = tx + (nx - tx) * p, cy = ty + (ny - ty) * p;
+            const x = cx - muelle.offsetWidth / 2, y = cy - muelle.offsetHeight / 2;
+            muelle.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${escala})`;
+        }
+        // Pequeño, el borde se dibuja más grueso y oscuro para que se distinga
+        cuerpo.style.setProperty('--rb', (1.5 + (2.2 / escala - 1.5) * (1 - p)).toFixed(2) + 'px');
+        cuerpo.style.setProperty('--ra', (0.32 + 0.45 * (1 - p)).toFixed(3));
+    }
 
     function alegrar() {
         robot.hablaHasta = performance.now() + 1300;
@@ -64,25 +145,6 @@
         robot.brincoHasta = n + 900;
         robot.hablaHasta = n + 1100;
         robot.saludoHasta = n + 1600;
-    }
-
-    // Encoge el robot y lo lleva a la esquina según dónde esté la sección
-    function acoplar() {
-        const r = escena.getBoundingClientRect();
-        const vw = window.innerWidth, vh = window.innerHeight, movil = vw < 768;
-        const nx = r.left + r.width / 2, ny = r.top + r.height / 2;
-        const crudo = Math.min(1, Math.max(0, (vh * 1.05 - ny) / (vh * 0.5)));
-        robot.dockP = robot.dockP === null ? crudo : robot.dockP + (crudo - robot.dockP) * 0.1;
-        if (Math.abs(crudo - robot.dockP) < 0.001) robot.dockP = crudo;
-        const q = robot.dockP, p = q * q * (3 - 2 * q);
-        // En celular, en su sitio, el robot va al 62 %: si no, ocupa media pantalla antes del chat
-        const s0 = movil ? 0.22 : 0.3, tamano = movil ? 0.62 : 1, escala = s0 + (tamano - s0) * p, m = movil ? 8 : 14;
-        const tx = vw - m - (movil ? 14 : 24) - 160 * s0, ty = vh - m - (movil ? 12 : 20) - 200 * s0;
-        muelle.style.transform = `translate3d(${(tx - nx) * (1 - p)}px, ${(ty - ny) * (1 - p)}px, 0) scale(${escala})`;
-        // Pequeño, el borde se dibuja más grueso y oscuro para que se distinga
-        cuerpo.style.setProperty('--rb', (1.5 + (2.2 / escala - 1.5) * (1 - p)).toFixed(2) + 'px');
-        cuerpo.style.setProperty('--ra', (0.32 + 0.45 * (1 - p)).toFixed(3));
-        robot.enSitio = p;
     }
 
     function animarRobot(ahora) {
@@ -209,7 +271,7 @@
     cuerpo.addEventListener('mouseenter', () => { robot.encima = true; });
     cuerpo.addEventListener('mouseleave', () => { robot.encima = false; });
 
-    // Lleva al chat con el mismo viaje suave de los enlaces del menú
+    // En la esquina, tocar el robot lleva al chat (mismo viaje suave del menú)
     function irAlChat() {
         const movil = window.innerWidth < 768;
         const ancla = movil ? $('.asistente-panel') : escena;
@@ -224,78 +286,13 @@
     });
 
     // ======================================================================
-    // Burbuja "¿Te ayudo con tu proyecto?"
-    // ======================================================================
-    const llamado = $('[data-llamado]');
-    const llamadoListoEn = performance.now() + 3000;
-    // Se ve unos segundos y se esconde sola: en celular taparía el contenido.
-    // El robot sigue en la esquina y se puede tocar.
-    const LLAMADO_DURA = 9000;
-    let llamadoCerrado = false, llamadoVisible = false, llamadoDesde = 0;
-
-    function actualizarLlamado(ahora) {
-        const menuAbierto = document.documentElement.classList.contains('menu-abierto');
-        // Mientras está el aviso de cookies, la burbuja espera (se taparían)
-        const avisoCookies = document.querySelector('[data-aviso-cookies]:not([hidden])');
-        let ver = ahora > llamadoListoEn && !llamadoCerrado && robot.enSitio < 0.3 && !menuAbierto && !avisoCookies;
-        if (ver && !llamadoDesde) llamadoDesde = ahora;
-        if (llamadoDesde && ahora - llamadoDesde > LLAMADO_DURA) { llamadoCerrado = true; ver = false; }
-        if (ver !== llamadoVisible) {
-            llamadoVisible = ver;
-            llamado.classList.toggle('esta-visible', ver);
-        }
-    }
-
-    $('[data-llamado-ir]').addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();  // que el scroll suave de los enlaces no lo maneje dos veces
-        brincar();
-        llamadoCerrado = true;
-        irAlChat();
-    });
-    $('[data-llamado-cerrar]').addEventListener('click', () => { llamadoCerrado = true; });
-
-    // ======================================================================
-    // Llegada: cuando el robot vuelve de la esquina a su sitio, que se note
-    // que es el mismo y que el chat está al lado (brinco + saludo + globo +
-    // brillo del chat).
-    // ======================================================================
-    const aviso = $('[data-robot-aviso]');
-    const panel = $('.asistente-panel');
-    let estuvoEnEsquina = false, ultimaLlegada = -Infinity, temporizadorAviso;
-
-    function detectarLlegada(ahora) {
-        if (robot.enSitio < 0.3) estuvoEnEsquina = true;
-        if (!estuvoEnEsquina || robot.enSitio < 0.97) return;
-        estuvoEnEsquina = false;
-        if (ahora - ultimaLlegada < 20000) return;  // no cansar si sube y baja
-        ultimaLlegada = ahora;
-        brincar();
-        robot.saludoHasta = ahora + 2200;
-        aviso.classList.add('esta-visible');
-        panel.classList.remove('asistente-panel--llamando');
-        void panel.offsetWidth;  // reinicia la animación si ya la tenía
-        panel.classList.add('asistente-panel--llamando');
-        clearTimeout(temporizadorAviso);
-        temporizadorAviso = setTimeout(() => {
-            aviso.classList.remove('esta-visible');
-            panel.classList.remove('asistente-panel--llamando');
-        }, 5000);
-    }
-
-    // ======================================================================
     // Bucle de animación
     // ======================================================================
-    if (sinMovimiento.matches) {
-        // Sin animaciones: el robot se queda quieto en su sitio y la burbuja
-        // no aparece (no hay robot en la esquina sobre el que hablar).
-        robot.enSitio = 1;
-    } else {
+    // Sin animaciones (preferencia del sistema), el robot se queda quieto en su sección
+    if (!sinMovimiento.matches) {
         const cuadro = (ahora) => {
-            acoplar();
+            acoplar(ahora);
             animarRobot(ahora);
-            actualizarLlamado(ahora);
-            detectarLlegada(ahora);
             requestAnimationFrame(cuadro);
         };
         requestAnimationFrame(cuadro);
@@ -308,7 +305,7 @@
     const entrada = $('[data-entrada]');
     if (!entrada) return;  // asistente no disponible (sin clave de OpenAI)
 
-    const texto = entrada.querySelector('input');
+    const texto = entrada.querySelector('textarea');
     const botonEnviar = entrada.querySelector('button');
     const error = $('[data-error]');
     const cerrado = $('[data-cerrado]');
@@ -318,6 +315,16 @@
     const plantillaSugerencias = $('[data-plantilla-sugerencias]');
     const saludo = $('[data-plantilla-saludo]').content.textContent;
     let ocupado = false;
+
+    // La caja crece con lo que se escribe (hasta su max-height del CSS), para
+    // que la persona vea todo su mensaje en vez de que se corra de lado.
+    function ajustarCaja() {
+        texto.style.height = 'auto';
+        const alto = texto.scrollHeight + 2;  // + el borde
+        const maximo = parseFloat(getComputedStyle(texto).maxHeight) || Infinity;
+        texto.style.height = Math.min(alto, maximo) + 'px';
+        texto.style.overflowY = alto > maximo ? 'auto' : 'hidden';
+    }
 
     function bajar() {
         chat.scrollTo({ top: chat.scrollHeight, behavior: sinMovimiento.matches ? 'auto' : 'smooth' });
@@ -330,6 +337,180 @@
         chat.appendChild(div);
         bajar();
         return div;
+    }
+
+    // ¿La persona está mirando el final del chat? Si subió a leer algo, no
+    // se la arrastra hacia abajo mientras el bot escribe.
+    function alFinal() {
+        return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
+    }
+
+    // Mensaje del bot que aparece letra por letra, como si lo escribiera
+    function escribir(contenido) {
+        const div = mensaje('bot', '');
+        if (sinMovimiento.matches) {
+            div.textContent = contenido;
+            return Promise.resolve(div);
+        }
+        return new Promise((listo) => {
+            let n = 0;
+            const paso = () => {
+                const seguir = alFinal();
+                n = Math.min(contenido.length, n + 2);
+                div.textContent = contenido.slice(0, n);
+                robot.hablaHasta = performance.now() + 200;
+                if (seguir) chat.scrollTop = chat.scrollHeight;
+                if (n < contenido.length) requestAnimationFrame(paso);
+                else listo(div);
+            };
+            requestAnimationFrame(paso);
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // Diagnóstico en vivo. El servidor manda el JSON del diagnóstico a
+    // pedazos, según la IA lo escribe; aquí se lee aunque esté a medias y se
+    // dibuja igual que bots/_diagnostico.html (si cambias uno, cambia el otro).
+    // ----------------------------------------------------------------------
+
+    // Lee un JSON incompleto: devuelve lo que ya se alcanza a leer. Un texto a
+    // medias sale tal cual va; una clave a medias todavía no aparece.
+    function leerJSONParcial(s) {
+        let i = 0;
+        const ESCAPES = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f' };
+        const espacios = () => { while (i < s.length && /\s/.test(s[i])) i++; };
+        function cadena() {
+            i++;  // comilla de apertura
+            let t = '';
+            while (i < s.length) {
+                const c = s[i];
+                if (c === '"') { i++; return { t, completa: true }; }
+                if (c === '\\') {
+                    const n = s[i + 1];
+                    if (n === undefined) break;
+                    if (n === 'u') {
+                        if (i + 6 > s.length) break;
+                        t += String.fromCharCode(parseInt(s.substr(i + 2, 4), 16));
+                        i += 6;
+                    } else {
+                        t += ESCAPES[n] || n;
+                        i += 2;
+                    }
+                    continue;
+                }
+                t += c;
+                i++;
+            }
+            i = s.length;
+            return { t, completa: false };
+        }
+        function valor() {
+            espacios();
+            if (i >= s.length) return undefined;
+            const c = s[i];
+            if (c === '"') return cadena().t;
+            if (c === '{' || c === '[') {
+                const lista = c === '[', cierre = lista ? ']' : '}', v = lista ? [] : {};
+                i++;
+                for (;;) {
+                    espacios();
+                    if (i >= s.length) return v;
+                    if (s[i] === cierre) { i++; return v; }
+                    if (s[i] === ',') { i++; continue; }
+                    if (lista) {
+                        const x = valor();
+                        if (x !== undefined) v.push(x);
+                        continue;
+                    }
+                    if (s[i] !== '"') { i = s.length; return v; }
+                    const clave = cadena();
+                    espacios();
+                    if (!clave.completa || s[i] !== ':') { i = s.length; return v; }
+                    i++;
+                    const x = valor();
+                    if (x !== undefined) v[clave.t] = x;
+                }
+            }
+            const m = /^(true|false|null|-?\d+(\.\d+)?([eE][+-]?\d+)?)/.exec(s.slice(i));
+            if (m && i + m[0].length < s.length) { i += m[0].length; return JSON.parse(m[0]); }
+            i = s.length;
+            return undefined;
+        }
+        const v = valor();
+        return v && typeof v === 'object' ? v : {};
+    }
+
+    function dibujarDiagnostico(cont, d) {
+        cont.replaceChildren();
+        let ultimo = null;  // donde va el cursor: lo último que se escribió
+        const el = (padre, etiqueta, clase, texto) => {
+            const x = document.createElement(etiqueta);
+            if (clase) x.className = clase;
+            if (texto !== undefined) { x.textContent = texto; ultimo = x; }
+            padre.appendChild(x);
+            return x;
+        };
+        // "<b>Por qué pasa:</b> texto"
+        const parrafo = (padre, rotulo, texto) => {
+            if (texto === undefined) return;
+            const p = el(padre, 'p');
+            if (rotulo) el(p, 'b', '', rotulo + ' ');
+            p.appendChild(document.createTextNode(texto));
+            ultimo = p;
+        };
+        const tarjetas = (lista, titulo, llenar) => {
+            if (!Array.isArray(lista)) return;
+            el(cont, 'span', 'diagnostico__titulo', titulo);
+            lista.forEach((x) => { if (x && typeof x === 'object') llenar(el(cont, 'div', 'diagnostico__tarjeta'), x); });
+        };
+
+        el(cont, 'span', 'diagnostico__etiqueta', 'TU DIAGNÓSTICO');
+        if (d.resumen !== undefined) el(cont, 'p', 'diagnostico__resumen', d.resumen);
+        tarjetas(d.problemas, 'Lo que está pasando en tu empresa', (t, p) => {
+            if (p.problema !== undefined) el(t, 'strong', '', p.problema);
+            parrafo(t, 'Por qué pasa:', p.por_que_pasa);
+            parrafo(t, 'Qué te cuesta:', p.que_te_cuesta);
+        });
+        tarjetas(d.procesos, 'Lo que te conviene automatizar', (t, p) => {
+            const cabeza = el(t, 'div', 'diagnostico__tarjeta-cabeza');
+            if (p.proceso !== undefined) el(cabeza, 'strong', '', p.proceso);
+            if (['alta', 'media', 'baja'].includes(p.prioridad)) {
+                el(cabeza, 'span', 'diagnostico__prioridad diagnostico__prioridad--' + p.prioridad, 'Prioridad ' + p.prioridad);
+            }
+            parrafo(t, '', p.como_funcionaria);
+            parrafo(t, 'Qué ganas:', p.que_ganas);
+        });
+        tarjetas(d.sistemas, 'Lo que necesita tu empresa', (t, s) => {
+            if (s.sistema !== undefined) el(t, 'strong', '', s.sistema);
+            parrafo(t, 'Qué es:', s.que_es);
+            parrafo(t, 'Por qué te sirve:', s.por_que);
+        });
+        if (d.primer_paso !== undefined) {
+            el(cont, 'span', 'diagnostico__titulo', 'Tu primer paso');
+            el(cont, 'p', 'diagnostico__resumen', d.primer_paso);
+        }
+        el(ultimo || cont, 'span', 'diagnostico__cursor').setAttribute('aria-hidden', 'true');
+    }
+
+    // Lee la respuesta del servidor línea por línea, según va llegando
+    async function* eventos(respuesta) {
+        const lector = respuesta.body.getReader();
+        const decodificador = new TextDecoder();
+        let resto = '';
+        for (;;) {
+            const { value, done } = await lector.read();
+            resto += decodificador.decode(value || new Uint8Array(), { stream: !done });
+            let corte;
+            while ((corte = resto.indexOf('\n')) >= 0) {
+                const linea = resto.slice(0, corte).trim();
+                resto = resto.slice(corte + 1);
+                if (linea) yield JSON.parse(linea);
+            }
+            if (done) {
+                if (resto.trim()) yield JSON.parse(resto);
+                return;
+            }
+        }
     }
 
     function mostrarError(el, msg) {
@@ -370,6 +551,7 @@
         quitarSugerencias();
         const mio = mensaje('persona', contenido);
         texto.value = '';
+        ajustarCaja();
         texto.disabled = botonEnviar.disabled = true;
         const pensando = mensaje('bot', 'Analizando tu necesidad…');
         pensando.classList.add('asistente-msg--pensando');
@@ -386,21 +568,23 @@
                 // No se guardó: el texto vuelve a la caja para reintentar
                 mio.remove();
                 texto.value = contenido;
+                ajustarCaja();
                 mostrarError(error, datos.error);
                 robot.modo = 'idle';
                 return;
             }
-            mensaje('bot', datos.respuesta);
             // Primera respuesta de la persona: empezó a usar el asistente
             if (window.hadmindEvento && chat.querySelectorAll('.asistente-msg--persona').length === 1) {
                 window.hadmindEvento('asistente_iniciado');
             }
             alegrar();
+            await escribir(datos.respuesta);
             if (datos.listo) pedirDatos();
         } catch (e) {
             pensando.remove();
             mio.remove();
             texto.value = contenido;
+            ajustarCaja();
             mostrarError(error, 'No hay conexión. Revisa tu internet e intenta de nuevo.');
             robot.modo = 'idle';
         } finally {
@@ -424,22 +608,68 @@
             boton.disabled = true;
             boton.textContent = 'PREPARANDO TU DIAGNÓSTICO…';
             robot.modo = 'thinking';
+            // Mientras la IA piensa (antes de escribir) se ve este aviso; en
+            // cuanto empieza a escribir, el diagnóstico aparece en su lugar.
+            const pensando = document.createElement('div');
+            pensando.className = 'asistente-msg asistente-msg--bot asistente-msg--pensando';
+            pensando.textContent = 'Analizando tu caso. En unos segundos empiezo a escribir tu diagnóstico…';
+            let vivo = null;
             try {
                 const r = await fetch(seccion.dataset.urlDatos, {
                     method: 'POST',
                     headers: { 'X-CSRFToken': csrf },
                     body: new FormData(form),
                 });
-                const datos = await leer(r);
                 if (r.ok) {
-                    burbuja.insertAdjacentHTML('afterend', datos.html);
-                    if (window.hadmindEvento) window.hadmindEvento('generate_lead', { metodo: 'asistente' });
+                    burbuja.after(pensando);
+                    bajar();
+                    let json = '', final = null, fallo = null, dibujoPendiente = false;
+                    for await (const ev of eventos(r)) {
+                        if (ev.trozo) {
+                            json += ev.trozo;
+                            if (!vivo) {
+                                vivo = document.createElement('div');
+                                vivo.className = 'asistente-msg asistente-msg--bot asistente-msg--diagnostico';
+                                pensando.replaceWith(vivo);
+                                burbuja.hidden = true;  // el formulario ya cumplió
+                                robot.modo = 'idle';
+                            }
+                            robot.hablaHasta = performance.now() + 400;
+                            // Un dibujo por cuadro, aunque lleguen muchos pedazos juntos
+                            if (!dibujoPendiente) {
+                                dibujoPendiente = true;
+                                requestAnimationFrame(() => {
+                                    dibujoPendiente = false;
+                                    if (final || fallo || !vivo.isConnected) return;
+                                    const seguir = alFinal();
+                                    dibujarDiagnostico(vivo, leerJSONParcial(json));
+                                    if (seguir) chat.scrollTop = chat.scrollHeight;
+                                });
+                            }
+                        } else if (ev.html) {
+                            final = ev.html;
+                        } else if (ev.error) {
+                            fallo = ev.error;
+                        }
+                    }
+                    if (!final) {
+                        const e = new Error('Sin diagnóstico');
+                        e.paraMostrar = fallo;  // mensaje del servidor, si lo hubo
+                        throw e;
+                    }
+                    // Versión final (la misma, ya guardada) con el botón de WhatsApp
+                    const seguir = alFinal();
+                    const plantilla = document.createElement('template');
+                    plantilla.innerHTML = final;
+                    (vivo || pensando).replaceWith(plantilla.content);
                     burbuja.remove();
+                    if (window.hadmindEvento) window.hadmindEvento('generate_lead', { metodo: 'asistente' });
                     cerrado.hidden = false;
                     alegrar();
-                    bajar();
+                    if (seguir) bajar();
                     return;
                 }
+                const datos = await leer(r);
                 robot.modo = 'idle';
                 if (datos.errores) {
                     Object.keys(datos.errores).forEach((campo) => {
@@ -451,8 +681,13 @@
                     mostrarError(errorDatos, datos.error);
                 }
             } catch (err) {
+                // No se guardó nada: vuelve el formulario para reintentar
                 robot.modo = 'idle';
-                mostrarError(errorDatos, 'No hay conexión. Revisa tu internet e intenta de nuevo.');
+                pensando.remove();
+                if (vivo) vivo.remove();
+                burbuja.hidden = false;
+                mostrarError(errorDatos, err.paraMostrar || 'Se cortó la conexión. Revisa tu internet e intenta de nuevo.');
+                bajar();
             } finally {
                 ocupado = false;
                 boton.disabled = false;
@@ -479,6 +714,7 @@
         entrada.hidden = false;
         cerrado.hidden = true;
         texto.value = '';
+        ajustarCaja();
         robot.modo = 'idle';
         alegrar();
     }
@@ -486,6 +722,15 @@
     entrada.addEventListener('submit', (e) => {
         e.preventDefault();
         enviar(texto.value);
+    });
+    texto.addEventListener('input', ajustarCaja);
+    // Enter envía (como en WhatsApp); Shift+Enter hace un salto de línea.
+    // En celular Enter es salto de línea: allá se envía con el botón.
+    texto.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.innerWidth >= 768) {
+            e.preventDefault();
+            enviar(texto.value);
+        }
     });
     texto.addEventListener('focus', () => { if (robot.modo === 'idle') robot.modo = 'listening'; });
     texto.addEventListener('blur', () => { if (robot.modo === 'listening') robot.modo = 'idle'; });

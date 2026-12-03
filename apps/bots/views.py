@@ -1,7 +1,7 @@
 import json
 from urllib.parse import quote
 
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -77,15 +77,37 @@ def datos(request):
     form = DatosForm(request.POST)
     if not form.is_valid():
         return JsonResponse({'errores': {campo: lista[0] for campo, lista in form.errors.items()}}, status=400)
-    try:
-        diagnostico = services.diagnosticar(conversacion)
-    except ia.ErrorIA:
-        return JsonResponse({'error': ERROR_IA}, status=502)
-    services.guardar_lead(conversacion, form.cleaned_data, diagnostico)
-    html = render_to_string('bots/_diagnostico.html', {
-        'diagnostico': diagnostico, 'whatsapp': _whatsapp(conversacion),
-    }, request=request)
-    return JsonResponse({'html': html})
+
+    def linea(dato):
+        return json.dumps(dato, ensure_ascii=False) + '\n'
+
+    def en_vivo():
+        """Una línea JSON por evento: {"trozo"} mientras la IA escribe (la
+        página lo dibuja en vivo), y al final {"html"} con el diagnóstico ya
+        guardado, o {"error"} si falló (no se guarda nada: puede reintentar)."""
+        texto, enviado = '', 0
+        try:
+            for trozo in services.diagnosticar_por_partes(conversacion):
+                texto += trozo
+                # La nota interna para el equipo no sale del servidor
+                visible = services.parte_visible(texto)
+                if len(visible) > enviado:
+                    yield linea({'trozo': visible[enviado:]})
+                    enviado = len(visible)
+            diagnostico = services.leer_diagnostico(texto)
+        except ia.ErrorIA:
+            yield linea({'error': ERROR_IA})
+            return
+        services.guardar_lead(conversacion, form.cleaned_data, diagnostico)
+        yield linea({'html': render_to_string('bots/_diagnostico.html', {
+            'diagnostico': diagnostico, 'whatsapp': _whatsapp(conversacion),
+        }, request=request)})
+
+    respuesta = StreamingHttpResponse(en_vivo(), content_type='application/x-ndjson; charset=utf-8')
+    # Que Nginx no junte la respuesta antes de pasarla: se vería toda de golpe
+    respuesta['X-Accel-Buffering'] = 'no'
+    respuesta['Cache-Control'] = 'no-cache'
+    return respuesta
 
 
 @require_POST

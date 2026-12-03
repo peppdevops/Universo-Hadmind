@@ -1,16 +1,28 @@
-{# El diagnóstico, como mensaje del bot dentro del chat. #}
+{# El diagnóstico, como mensaje del bot dentro del chat. asistente.js arma lo mismo en vivo mientras la IA escribe (dibujarDiagnostico): si cambias la estructura aquí, cámbiala allá. Los "default" y "if" dejan ver diagnósticos guardados con el formato anterior. #}
 <div class="asistente-msg asistente-msg--bot asistente-msg--diagnostico">
     <span class="diagnostico__etiqueta">TU DIAGNÓSTICO</span>
-    <span>{{ diagnostico.resumen }}</span>
+    <p class="diagnostico__resumen">{{ diagnostico.resumen }}</p>
 
-    <span class="diagnostico__titulo">Procesos que te conviene automatizar</span>
+    {% if diagnostico.problemas %}
+    <span class="diagnostico__titulo">Lo que está pasando en tu empresa</span>
+    {% for p in diagnostico.problemas %}
+    <div class="diagnostico__tarjeta">
+        <strong>{{ p.problema }}</strong>
+        <p><b>Por qué pasa:</b> {{ p.por_que_pasa }}</p>
+        <p><b>Qué te cuesta:</b> {{ p.que_te_cuesta }}</p>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <span class="diagnostico__titulo">Lo que te conviene automatizar</span>
     {% for p in diagnostico.procesos %}
     <div class="diagnostico__tarjeta">
         <div class="diagnostico__tarjeta-cabeza">
             <strong>{{ p.proceso }}</strong>
             <span class="diagnostico__prioridad diagnostico__prioridad--{{ p.prioridad }}">Prioridad {{ p.prioridad }}</span>
         </div>
-        <p>{{ p.como_ayuda }}</p>
+        <p>{% if p.como_funcionaria %}{{ p.como_funcionaria }}{% else %}{{ p.como_ayuda }}{% endif %}</p>
+        {% if p.que_ganas %}<p><b>Qué ganas:</b> {{ p.que_ganas }}</p>{% endif %}
     </div>
     {% endfor %}
 
@@ -18,13 +30,14 @@
     {% for s in diagnostico.sistemas %}
     <div class="diagnostico__tarjeta">
         <strong>{{ s.sistema }}</strong>
-        <p>{{ s.por_que }}</p>
+        {% if s.que_es %}<p><b>Qué es:</b> {{ s.que_es }}</p>{% endif %}
+        <p><b>Por qué te sirve:</b> {{ s.por_que }}</p>
     </div>
     {% endfor %}
 
     <span class="diagnostico__titulo">Tu primer paso</span>
-    <span>{{ diagnostico.primer_paso }}</span>
+    <p class="diagnostico__resumen">{{ diagnostico.primer_paso }}</p>
 
-    <span class="diagnostico__cierre">Nuestro equipo ya recibió tu diagnóstico y te contactará pronto. ¿Prefieres hablar ya?</span>
+    <span class="diagnostico__cierre">Nuestro equipo ya recibió tu diagnóstico y te contactará pronto para resolver tus dudas. ¿Prefieres hablar ya?</span>
     <a class="asistente-whatsapp asistente-whatsapp--grande" href="{{ whatsapp }}" target="_blank" rel="noopener">{% include "bots/_icono_whatsapp.html" %}HABLAR POR WHATSAPP</a>
 </div>

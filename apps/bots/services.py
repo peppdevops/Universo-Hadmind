@@ -3,6 +3,7 @@
 Lo que normalmente se ajusta (cómo habla el bot, qué pregunta, los límites)
 está arriba del todo.
 """
+import json
 from datetime import timedelta
 
 from django.db import transaction
@@ -81,18 +82,34 @@ ESQUEMA_CHARLA = {
 INSTRUCCIONES_DIAGNOSTICO = f"""Eres consultor de HADMIND, empresa colombiana de software, automatización \
 e IA para pymes. Servicios de HADMIND: {SERVICIOS}.
 
-Con la entrevista que sigue, escribe un diagnóstico para la persona, en español de Colombia, tuteando, \
-claro y sin tecnicismos innecesarios. Basado SOLO en lo que dijo: no inventes datos ni canales que \
-no mencionó (si no habló de WhatsApp, no lo supongas). Se lee en un chat: sé BREVE.
+Con la entrevista que sigue, escribe el diagnóstico COMPLETO de la situación de la empresa. Quien lo \
+lee es el dueño o encargado de una pyme, que no es técnico: al terminar de leer debe entender qué le \
+pasa, por qué le pasa, qué le está costando y qué puede hacer.
 
-- resumen: 1 o 2 frases cortas: su situación y la oportunidad principal.
-- procesos: de 2 a 3 procesos concretos que le conviene automatizar, del más al menos importante. \
-"como_ayuda": UNA frase corta (máximo 20 palabras) sobre qué gana (tiempo, errores, ventas). \
-Prioridad: alta, media o baja.
-- sistemas: 1 o 2 tipos de sistema que necesita (por ejemplo CRM, ERP, punto de venta, bot de \
-WhatsApp con IA, integración entre herramientas, software a medida, app móvil); "por_que" en UNA \
-frase corta.
-- primer_paso: UNA frase corta.
+Cómo escribir:
+- Español de Colombia, tuteando (nunca "vosotros" ni "dedicáis"), cálido y directo. Frases cortas y \
+palabras de todos los días: en vez de "conciliación", "quiebre de stock" o "capital de trabajo", di \
+"cuadrar las cuentas", "quedarte sin producto" o "la plata que tienes quieta".
+- Habla de SU empresa con SUS palabras y ejemplos ("tus pedidos por WhatsApp", "el Excel de \
+inventario"), nunca en genérico.
+- Si usas un término técnico (CRM, ERP, integración, bot), explícalo la primera vez en palabras \
+simples.
+- Basado SOLO en lo que dijo. No inventes cifras, canales ni herramientas que no mencionó. Puedes \
+deducir consecuencias lógicas (si todo va en papel, es fácil que se pierdan datos), pero dilas como \
+algo probable ("es probable que…", "suele pasar que…"), no como un hecho.
+
+Campos (escríbelos en este orden):
+- resumen: 2 o 3 frases: cómo está hoy la empresa y cuál es la oportunidad principal.
+- problemas: de 2 a 4 problemas que encontraste, del más al menos grave. "problema": nombre corto. \
+"por_que_pasa": 1 o 2 frases con la causa. "que_te_cuesta": 1 o 2 frases con el efecto en tiempo, \
+dinero, errores, clientes o tranquilidad.
+- procesos: de 2 a 4 procesos que le conviene automatizar, del más al menos importante. "proceso": \
+nombre corto. "como_funcionaria": 1 o 2 frases describiendo cómo sería su día a día ya automatizado. \
+"que_ganas": 1 frase con el beneficio concreto. "prioridad": alta, media o baja.
+- sistemas: 1 a 3 tipos de sistema que necesita (por ejemplo CRM, ERP, punto de venta, bot de \
+WhatsApp con IA, integración entre herramientas, software a medida, app móvil). "que_es": 1 frase \
+que lo explique para alguien no técnico. "por_que": 1 frase de por qué le sirve a SU empresa.
+- primer_paso: 2 frases: qué hacer primero y por qué empezar por ahí.
 - rubro: el sector de la empresa en pocas palabras (ej. "Restaurante", "Distribuidora de repuestos"); \
 vacío si no lo dijo.
 - ciudad: la ciudad si la mencionó; si no, vacío.
@@ -101,41 +118,39 @@ relevante para la llamada (dolores, herramientas actuales, tamaño, urgencia).
 
 Nunca incluyas precios ni plazos."""
 
+_TEXTO = {'type': 'string'}
+
+
+def _lista_de(**campos):
+    return {
+        'type': 'array',
+        'items': {
+            'type': 'object',
+            'properties': campos,
+            'required': list(campos),
+            'additionalProperties': False,
+        },
+    }
+
+
+# El orden importa: la IA escribe los campos en este orden y la persona los ve
+# aparecer en vivo. Los que no ve (rubro, ciudad, nota_equipo) van al final.
 ESQUEMA_DIAGNOSTICO = {
     'type': 'object',
     'properties': {
-        'resumen': {'type': 'string'},
-        'procesos': {
-            'type': 'array',
-            'items': {
-                'type': 'object',
-                'properties': {
-                    'proceso': {'type': 'string'},
-                    'como_ayuda': {'type': 'string'},
-                    'prioridad': {'type': 'string', 'enum': ['alta', 'media', 'baja']},
-                },
-                'required': ['proceso', 'como_ayuda', 'prioridad'],
-                'additionalProperties': False,
-            },
-        },
-        'sistemas': {
-            'type': 'array',
-            'items': {
-                'type': 'object',
-                'properties': {
-                    'sistema': {'type': 'string'},
-                    'por_que': {'type': 'string'},
-                },
-                'required': ['sistema', 'por_que'],
-                'additionalProperties': False,
-            },
-        },
-        'primer_paso': {'type': 'string'},
-        'rubro': {'type': 'string'},
-        'ciudad': {'type': 'string'},
-        'nota_equipo': {'type': 'string'},
+        'resumen': _TEXTO,
+        'problemas': _lista_de(problema=_TEXTO, por_que_pasa=_TEXTO, que_te_cuesta=_TEXTO),
+        'procesos': _lista_de(
+            proceso=_TEXTO, como_funcionaria=_TEXTO, que_ganas=_TEXTO,
+            prioridad={'type': 'string', 'enum': ['alta', 'media', 'baja']},
+        ),
+        'sistemas': _lista_de(sistema=_TEXTO, que_es=_TEXTO, por_que=_TEXTO),
+        'primer_paso': _TEXTO,
+        'rubro': _TEXTO,
+        'ciudad': _TEXTO,
+        'nota_equipo': _TEXTO,
     },
-    'required': ['resumen', 'procesos', 'sistemas', 'primer_paso', 'rubro', 'ciudad', 'nota_equipo'],
+    'required': ['resumen', 'problemas', 'procesos', 'sistemas', 'primer_paso', 'rubro', 'ciudad', 'nota_equipo'],
     'additionalProperties': False,
 }
 
@@ -209,7 +224,9 @@ def responder(conversacion, texto):
 
 # --- Diagnóstico y lead -----------------------------------------------------
 
-def diagnosticar(conversacion):
+def diagnosticar_por_partes(conversacion):
+    """Pide el diagnóstico y entrega el texto (JSON) a pedazos, según la IA lo
+    escribe. Al terminar, se juntan los pedazos y se leen con leer_diagnostico."""
     entrevista = '\n'.join(
         f"{'Asistente' if m['rol'] == 'bot' else 'Persona'}: {m['texto']}" for m in conversacion.mensajes
     )
@@ -217,7 +234,27 @@ def diagnosticar(conversacion):
         {'role': 'developer', 'content': INSTRUCCIONES_DIAGNOSTICO},
         {'role': 'user', 'content': f'Entrevista:\n\n{entrevista}'},
     ]
-    return ia.pedir_json(mensajes, 'diagnostico', ESQUEMA_DIAGNOSTICO, 4000)
+    return ia.pedir_json_por_partes(mensajes, 'diagnostico', ESQUEMA_DIAGNOSTICO, 6000)
+
+
+def parte_visible(texto):
+    """Lo que la persona puede ver del JSON a medio escribir: todo antes de
+    "rubro" (rubro, ciudad y nota_equipo son para el equipo y van al final del
+    esquema). Dentro de un texto las comillas van escapadas (\\"), así que
+    "rubro" con comillas sueltas solo puede ser la clave."""
+    corte = texto.find('"rubro"')
+    return texto if corte == -1 else texto[:corte]
+
+
+def leer_diagnostico(texto):
+    """El texto completo que escribió la IA, ya como diccionario."""
+    try:
+        diagnostico = json.loads(texto)
+    except ValueError as error:
+        raise ia.ErrorIA('El diagnóstico no llegó completo.') from error
+    if not isinstance(diagnostico, dict) or set(ESQUEMA_DIAGNOSTICO['required']) - set(diagnostico):
+        raise ia.ErrorIA('Al diagnóstico le faltan campos.')
+    return diagnostico
 
 
 def notas_para_crm(conversacion, diagnostico):
@@ -228,8 +265,12 @@ def notas_para_crm(conversacion, diagnostico):
         '',
         f"Resumen: {diagnostico['resumen']}",
         '',
+        'Problemas encontrados:',
+        *(f"- {p['problema']}: {p['por_que_pasa']} Le cuesta: {p['que_te_cuesta']}" for p in diagnostico['problemas']),
+        '',
         'Procesos a automatizar:',
-        *(f"- [{p['prioridad']}] {p['proceso']}: {p['como_ayuda']}" for p in diagnostico['procesos']),
+        *(f"- [{p['prioridad']}] {p['proceso']}: {p['como_funcionaria']} Gana: {p['que_ganas']}"
+          for p in diagnostico['procesos']),
         '',
         'Sistemas recomendados:',
         *(f"- {s['sistema']}: {s['por_que']}" for s in diagnostico['sistemas']),
