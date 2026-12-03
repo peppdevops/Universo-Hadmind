@@ -2,7 +2,8 @@
    Asistente HADMIND en la landing (section#asistente). Medidas y colores
    tomados del boceto (landing.html, section#asistente): fondo claro con
    rejilla, robot a un lado y chat oscuro al otro. asistente.js anima el
-   robot y lo lleva a la esquina cuando la sección está más abajo.
+   robot: espera en la esquina y, al llegar la persona a la sección, viaja a
+   su sitio (no sigue el scroll).
    ========================================================================== */
 
 .asistente {
@@ -138,58 +139,10 @@
     will-change: transform;
 }
 
-/* Globo "¡Aquí estoy!" al llegar el robot a su sitio (asistente.js) */
-.asistente__aviso {
-    position: absolute;
-    z-index: 6;
-    top: 4%;
-    right: -6%;
-    padding: 12px 16px;
-    background: #FFFFFF;
-    border: 1px solid rgba(62, 131, 214, 0.3);
-    border-radius: 16px 16px 16px 4px;
-    box-shadow: 0 18px 40px -16px rgba(2, 6, 23, 0.45);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--texto-oscuro);
-    white-space: nowrap;
-    opacity: 0;
-    transform: translateY(8px) scale(0.9);
-    transform-origin: 0 100%;
-    pointer-events: none;
-    transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.22, 1.4, 0.36, 1);
-}
-
-.asistente__aviso.esta-visible {
-    opacity: 1;
-    transform: none;
-}
-
-.asistente__flecha {
-    display: inline-block;
-    color: var(--azul);
-    animation: asistente-flecha 0.9s ease-in-out infinite;
-}
-
-@keyframes asistente-flecha {
-    0%, 100% { transform: translateX(0); }
-    50% { transform: translateX(5px); }
-}
-
-/* El chat brilla dos veces para llevar la mirada hacia él */
-.asistente-panel--llamando {
-    animation: asistente-brillo 1.2s ease-in-out 2;
-}
-
-@keyframes asistente-brillo {
-    0%, 100% { box-shadow: 0 40px 80px -40px rgba(2, 6, 23, 0.45), 0 0 0 0 rgba(62, 131, 214, 0); }
-    50% { box-shadow: 0 40px 80px -40px rgba(2, 6, 23, 0.45), 0 0 0 6px rgba(62, 131, 214, 0.45); }
-}
-
 /* ---------- Robot (piezas del boceto) ---------- */
 
 .robot {
-    --rb: 1.5px;                 /* grosor del borde: crece al encogerse */
+    --rb: 1.5px;                 /* grosor del borde */
     --ra: 0.32;                  /* opacidad del borde */
     --pieza-borde: var(--rb) solid rgba(10, 35, 80, var(--ra));
     --pieza-fondo: linear-gradient(155deg, #FFFFFF 0%, #EEF3FA 42%, #C9D7EA 100%);
@@ -659,6 +612,7 @@
 
 .asistente-panel__entrada {
     display: flex;
+    align-items: flex-end;  /* al crecer la caja, el botón queda abajo */
     gap: 8px;
     padding: 14px;
     border-top: 1px solid rgba(62, 131, 214, 0.16);
@@ -682,6 +636,27 @@
     white-space: normal;
 }
 
+/* La caja del chat crece con el texto (asistente.js le pone la altura) hasta
+   unas 6 líneas; de ahí en adelante sale barra de desplazamiento. */
+.asistente-panel__entrada textarea {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    max-height: 168px;
+    padding: 12px 16px;
+    background: #03071C;
+    border: 1px solid rgba(62, 131, 214, 0.28);
+    border-radius: 6px;
+    color: #F1F5FF;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    outline: none;
+    resize: none;
+    overflow-y: hidden;
+}
+
+.asistente-panel__entrada textarea:focus,
 .asistente-panel__entrada input:focus,
 .asistente-datos input:focus {
     border-color: var(--azul);
@@ -834,10 +809,39 @@
 }
 
 .diagnostico__tarjeta p {
-    margin: 4px 0 0;
-    font-size: 13px;
-    line-height: 1.5;
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
     color: var(--texto-tenue);
+}
+
+.diagnostico__tarjeta b {
+    font-weight: 600;
+    color: #C9D6EE;
+}
+
+.diagnostico__resumen {
+    margin: 0;
+    line-height: 1.6;
+}
+
+/* Cursor que parpadea al final de lo que la IA va escribiendo */
+.diagnostico__cursor {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    background: var(--azul-claro);
+    animation: diagnostico-cursor 1s steps(1) infinite;
+}
+
+@keyframes diagnostico-cursor {
+    50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .diagnostico__cursor { animation: none; }
 }
 
 .diagnostico__tarjeta-cabeza {
@@ -865,137 +869,13 @@
     color: var(--texto-suave);
 }
 
-/* ---------- Burbuja "¿Te ayudo con tu proyecto?" (sobre el robot en la esquina) ---------- */
-
-.asistente-llamado {
-    position: fixed;
-    right: 26px;
-    bottom: 172px;
-    z-index: 952;
-    max-width: 240px;
-    opacity: 0;
-    transform: translateY(10px) scale(0.92);
-    transform-origin: 85% 100%;
-    pointer-events: none;
-    transition: opacity 0.4s ease, transform 0.55s cubic-bezier(0.22, 1.4, 0.36, 1);
-}
-
-.asistente-llamado.esta-visible {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-}
-
-.asistente-llamado__globo {
-    position: relative;
-    display: block;
-    padding: 14px 40px 14px 16px;
-    background: #FFFFFF;
-    border: 1px solid rgba(62, 131, 214, 0.25);
-    border-radius: 16px 16px 4px 16px;
-    box-shadow: 0 18px 40px -16px rgba(2, 6, 23, 0.45);
-    text-decoration: none;
-    transition: transform 0.2s ease;
-}
-
-.asistente-llamado__globo:hover {
-    transform: translateY(-2px);
-}
-
-/* Piquito hacia el robot */
-.asistente-llamado__globo::after {
-    content: '';
-    position: absolute;
-    right: 22px;
-    bottom: -7px;
-    width: 12px;
-    height: 12px;
-    background: #FFFFFF;
-    border-right: 1px solid rgba(62, 131, 214, 0.25);
-    border-bottom: 1px solid rgba(62, 131, 214, 0.25);
-    transform: rotate(45deg);
-}
-
-.asistente-llamado__texto {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.asistente-llamado__texto strong {
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--texto-oscuro);
-}
-
-.asistente-llamado__texto span {
-    font-size: 12px;
-    line-height: 1.4;
-    color: var(--azul);
-}
-
-.asistente-llamado__cerrar {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: rgba(2, 6, 23, 0.06);
-    color: #3A4A66;
-    font: inherit;
-    font-size: 14px;
-    line-height: 22px;
-    cursor: pointer;
-}
-
-.asistente-llamado__cerrar:hover {
-    background: rgba(2, 6, 23, 0.12);
-}
-
 @media (max-width: 767px) {
-    .asistente-llamado {
-        right: 16px;
-        bottom: 118px;
-        max-width: 200px;
+    /* En celular el robot va al 62 % (sin animaciones; con ellas lo pone asistente.js) */
+    .asistente__muelle {
+        transform: scale(0.62);
     }
 
-    .asistente-llamado__globo {
-        padding: 10px 34px 10px 12px;
-    }
-
-    .asistente-llamado__texto strong {
-        font-size: 13px;
-    }
-
-    /* En celular el chat queda debajo del robot: la flecha apunta abajo */
-    .asistente__aviso {
-        top: auto;
-        bottom: 6%;
-        right: 50%;
-        transform: translate(50%, 8px) scale(0.9);
-        transform-origin: 50% 100%;
-        font-size: 14px;
-    }
-
-    .asistente__aviso.esta-visible {
-        transform: translateX(50%);
-    }
-
-    .asistente__flecha {
-        transform: rotate(90deg);
-        animation-name: asistente-flecha-abajo;
-    }
-
-    @keyframes asistente-flecha-abajo {
-        0%, 100% { transform: rotate(90deg) translateX(0); }
-        50% { transform: rotate(90deg) translateX(5px); }
-    }
-
-    /* El robot va al 62 % (asistente.js): la escena se encoge con él */
+    /* La escena se encoge con el robot */
     .asistente__escena {
         min-height: 280px;
     }

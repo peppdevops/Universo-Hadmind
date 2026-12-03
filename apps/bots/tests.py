@@ -8,13 +8,17 @@ from django.urls import reverse
 
 from apps.crm.models import Contacto
 
-from . import ia, services
+from . import ia, services, views
 from .models import Conversacion
 
 DIAGNOSTICO = {
     'resumen': 'Panadería con 8 personas que toma pedidos por WhatsApp.',
-    'procesos': [{'proceso': 'Pedidos por WhatsApp', 'como_ayuda': 'Menos errores.', 'prioridad': 'alta'}],
-    'sistemas': [{'sistema': 'Bot de WhatsApp con IA', 'por_que': 'Toma pedidos solo.'}],
+    'problemas': [{'problema': 'Pedidos que se pierden', 'por_que_pasa': 'Todo va por chat.',
+                   'que_te_cuesta': 'Ventas perdidas.'}],
+    'procesos': [{'proceso': 'Pedidos por WhatsApp', 'como_funcionaria': 'El bot anota cada pedido.',
+                  'que_ganas': 'Menos errores.', 'prioridad': 'alta'}],
+    'sistemas': [{'sistema': 'Bot de WhatsApp con IA', 'que_es': 'Un programa que responde el chat.',
+                  'por_que': 'Toma pedidos solo.'}],
     'primer_paso': 'Ordenar el catálogo.',
     'rubro': 'Panadería',
     'ciudad': 'Medellín',
@@ -25,6 +29,18 @@ DATOS = {
     'nombre': 'Ana Pérez', 'empresa': 'Pan de Ana', 'telefono': '300 123 4567',
     'correo': 'ana@pan.co', 'acepta': 'on',
 }
+
+
+def por_partes(diagnostico=DIAGNOSTICO, tamano=9):
+    """El JSON del diagnóstico cortado en pedazos, como llega de OpenAI en vivo."""
+    texto = json.dumps(diagnostico, ensure_ascii=False)
+    return [texto[i:i + tamano] for i in range(0, len(texto), tamano)]
+
+
+def eventos(respuesta):
+    """Las líneas JSON de la respuesta en vivo de /asistente/datos/."""
+    texto = b''.join(respuesta.streaming_content).decode()
+    return [json.loads(linea) for linea in texto.splitlines() if linea]
 
 
 def turno(respuesta='¿Y cuántas personas son?', listo=False):
@@ -116,12 +132,21 @@ class DiagnosticoTests(TestCase):
         session['bot_conversacion'] = str(self.conversacion.pk)
         session.save()
 
-    @mock.patch.object(ia, 'pedir_json', return_value=DIAGNOSTICO)
+    @mock.patch.object(ia, 'pedir_json_por_partes', return_value=por_partes())
     def test_datos_crean_lead_y_muestran_diagnostico(self, _):
         r = self.client.post(reverse('bots:datos'), DATOS)
         self.assertEqual(r.status_code, 200)
-        self.assertIn('Bot de WhatsApp con IA', r.json()['html'])
-        self.assertIn('wa.me', r.json()['html'])
+        self.assertEqual(r['X-Accel-Buffering'], 'no')
+        ev = eventos(r)
+        # Primero el diagnóstico a pedazos (en vivo), al final el HTML ya guardado
+        trozos = ''.join(e['trozo'] for e in ev[:-1])
+        self.assertIn('Pedidos que se pierden', trozos)
+        html = ev[-1]['html']
+        self.assertIn('Bot de WhatsApp con IA', html)
+        self.assertIn('Lo que está pasando en tu empresa', html)
+        self.assertIn('Ventas perdidas.', html)
+        self.assertIn('Un programa que responde el chat.', html)
+        self.assertIn('wa.me', html)
 
         contacto = Contacto.objects.get()
         self.assertEqual(contacto.fuente, Contacto.Fuente.BOT)
@@ -137,17 +162,26 @@ class DiagnosticoTests(TestCase):
         # Al volver a la página se sigue viendo el diagnóstico
         self.assertContains(self.client.get(reverse('landing:home')), 'Tu primer paso')
 
-    @mock.patch.object(ia, 'pedir_json', return_value=DIAGNOSTICO)
+    @mock.patch.object(ia, 'pedir_json_por_partes', return_value=por_partes())
+    def test_nota_del_equipo_no_llega_al_navegador(self, _):
+        ev = eventos(self.client.post(reverse('bots:datos'), DATOS))
+        trozos = ''.join(e.get('trozo', '') for e in ev)
+        self.assertNotIn('pierden pedidos', trozos)
+        self.assertNotIn('rubro', trozos)
+        self.assertNotIn('pierden pedidos', ev[-1]['html'])
+        self.assertIn('pierden pedidos', Contacto.objects.get().notas)
+
+    @mock.patch.object(ia, 'pedir_json_por_partes', return_value=por_partes())
     def test_contacto_existente_no_se_duplica(self, _):
         existente = Contacto.objects.create(empresa='Pan de Ana SAS', telefono='3001234567', notas='Nota vieja')
-        self.client.post(reverse('bots:datos'), {**DATOS, 'correo': ''})
+        eventos(self.client.post(reverse('bots:datos'), {**DATOS, 'correo': ''}))
         self.assertEqual(Contacto.objects.count(), 1)
         existente.refresh_from_db()
         self.assertEqual(existente.empresa, 'Pan de Ana SAS')  # no se pisa
         self.assertIn('Nota vieja', existente.notas)
         self.assertIn('Asistente IA', existente.notas)
 
-    @mock.patch.object(ia, 'pedir_json')
+    @mock.patch.object(ia, 'pedir_json_por_partes')
     def test_sin_autorizacion_no_sigue(self, pedir):
         r = self.client.post(reverse('bots:datos'), {**DATOS, 'acepta': ''})
         self.assertEqual(r.status_code, 400)
@@ -155,25 +189,56 @@ class DiagnosticoTests(TestCase):
         pedir.assert_not_called()
         self.assertFalse(Contacto.objects.exists())
 
-    @mock.patch.object(ia, 'pedir_json')
+    @mock.patch.object(ia, 'pedir_json_por_partes')
     def test_necesita_telefono_o_correo(self, pedir):
         r = self.client.post(reverse('bots:datos'), {**DATOS, 'telefono': '', 'correo': ''})
         self.assertEqual(r.status_code, 400)
         pedir.assert_not_called()
 
-    @mock.patch.object(ia, 'pedir_json', side_effect=ia.ErrorIA('caído'))
+    @mock.patch.object(ia, 'pedir_json_por_partes', side_effect=ia.ErrorIA('caído'))
     def test_falla_del_diagnostico_permite_reintentar(self, _):
-        r = self.client.post(reverse('bots:datos'), DATOS)
-        self.assertEqual(r.status_code, 502)
+        ev = eventos(self.client.post(reverse('bots:datos'), DATOS))
+        self.assertEqual(ev, [{'error': views.ERROR_IA}])
         self.conversacion.refresh_from_db()
         self.assertEqual(self.conversacion.estado, Conversacion.Estado.DATOS)
+        self.assertFalse(Contacto.objects.exists())
+
+    def test_si_se_corta_a_mitad_no_guarda_nada(self):
+        def a_medias(*args, **kwargs):
+            yield from por_partes()[:5]
+            raise ia.ErrorIA('se cayó la conexión')
+
+        with mock.patch.object(ia, 'pedir_json_por_partes', side_effect=a_medias):
+            ev = eventos(self.client.post(reverse('bots:datos'), DATOS))
+        self.assertEqual(ev[-1], {'error': views.ERROR_IA})
+        self.assertFalse(Contacto.objects.exists())
+        self.conversacion.refresh_from_db()
+        self.assertEqual(self.conversacion.estado, Conversacion.Estado.DATOS)
+
+    @mock.patch.object(ia, 'pedir_json_por_partes', return_value=['{"resumen": "Hola"}'])
+    def test_diagnostico_incompleto_es_un_error(self, _):
+        ev = eventos(self.client.post(reverse('bots:datos'), DATOS))
+        self.assertEqual(ev[-1], {'error': views.ERROR_IA})
+        self.assertFalse(Contacto.objects.exists())
+
+    def test_diagnostico_con_formato_anterior_se_sigue_viendo(self):
+        self.conversacion.estado = Conversacion.Estado.TERMINADA
+        self.conversacion.diagnostico = {
+            'resumen': 'Viejo', 'primer_paso': 'Paso viejo',
+            'procesos': [{'proceso': 'Facturas', 'como_ayuda': 'Ahorra tiempo.', 'prioridad': 'media'}],
+            'sistemas': [{'sistema': 'ERP', 'por_que': 'Todo junto.'}],
+        }
+        self.conversacion.save()
+        r = self.client.get(reverse('landing:home'))
+        self.assertContains(r, 'Ahorra tiempo.')
+        self.assertContains(r, 'Paso viejo')
 
     def test_datos_sin_haber_conversado(self):
         r = self.client.post(reverse('bots:reiniciar'), HTTP_X_REQUESTED_WITH='fetch')
         self.assertEqual(r.status_code, 204)
         self.assertEqual(self.client.post(reverse('bots:datos'), DATOS).status_code, 400)
 
-    @mock.patch.object(ia, 'pedir_json')
+    @mock.patch.object(ia, 'pedir_json_por_partes')
     def test_pidiendo_datos_al_recargar_sigue_el_formulario(self, _):
         self.assertContains(self.client.get(reverse('landing:home')), 'data-burbuja-datos')
 
@@ -200,6 +265,31 @@ class IaTests(TestCase):
         with mock.patch('urllib.request.urlopen', return_value=respuesta), \
                 mock.patch('json.load', return_value=cuerpo):
             self.assertEqual(ia.pedir_json([], 'turno', services.ESQUEMA_CHARLA), {'respuesta': 'Hola', 'listo': False})
+
+    @override_settings(OPENAI_API_KEY='k', BOT_MODELO='gpt-5-mini')
+    def test_lee_la_respuesta_en_vivo(self):
+        def evento(contenido=None, fin=None):
+            delta = {'content': contenido} if contenido is not None else {}
+            return f'data: {json.dumps({"choices": [{"delta": delta, "finish_reason": fin}]})}\n'.encode()
+
+        respuesta = mock.MagicMock()
+        respuesta.__enter__.return_value = respuesta
+        respuesta.__iter__.return_value = iter([
+            b': ping\n', evento('{"respuesta"'), b'\n', evento(': "Hola"}'), evento(fin='stop'), b'data: [DONE]\n',
+        ])
+        with mock.patch('urllib.request.urlopen', return_value=respuesta) as abrir:
+            pedazos = list(ia.pedir_json_por_partes([], 'turno', services.ESQUEMA_CHARLA))
+        self.assertEqual(''.join(pedazos), '{"respuesta": "Hola"}')
+        self.assertTrue(json.loads(abrir.call_args.args[0].data)['stream'])
+
+    @override_settings(OPENAI_API_KEY='k', BOT_MODELO='gpt-5-mini')
+    def test_en_vivo_cortado_por_max_tokens(self):
+        respuesta = mock.MagicMock()
+        respuesta.__enter__.return_value = respuesta
+        corte = {'choices': [{'delta': {'content': '{"res'}, 'finish_reason': 'length'}]}
+        respuesta.__iter__.return_value = iter([f'data: {json.dumps(corte)}\n'.encode()])
+        with mock.patch('urllib.request.urlopen', return_value=respuesta), self.assertRaises(ia.ErrorIA):
+            list(ia.pedir_json_por_partes([], 'x', {}))
 
     @override_settings(OPENAI_API_KEY='')
     def test_sin_clave_error(self):

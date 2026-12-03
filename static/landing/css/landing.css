@@ -207,6 +207,26 @@
     text-wrap: pretty;
 }
 
+/* En celular la tarjeta del robot queda a media pantalla y las cifras van una
+   debajo de otra: con el degradado de escritorio quedaba un hueco azul vacío
+   entre la tarjeta y el 100 %. Aquí el degradado es el mismo, pero más corto
+   (las cifras siguen cayendo sobre el mismo tono de azul claro). */
+@media (max-width: 767px) {
+    .metricas {
+        margin-top: -48vh;
+        padding: calc(17vh + 16px) var(--margen-x) 40px;
+        background: linear-gradient(180deg, rgba(62, 131, 214, 0) 0, rgba(62, 131, 214, 0.35) 5vh, rgba(78, 142, 218, 0.82) 10vh, #6F9FDB 14vh, #95B8E6 19vh, #BDD3F0 25vh, #E3EDF9 32vh, #F7FAFE 38vh, #FFFFFF 43vh, #FFFFFF 100%);
+    }
+
+    .metricas__item {
+        padding-bottom: 28px;
+    }
+
+    .metricas__texto {
+        margin-top: 14px;
+    }
+}
+
 /* ---------- Nosotros ---------- */
 
 .nosotros {

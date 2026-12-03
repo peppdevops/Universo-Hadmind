@@ -1,4 +1,4 @@
-{# Sección "Asistente HADMIND" de la landing (boceto: section#asistente). El robot vive aquí; cuando la sección está más abajo en la página, asistente.js lo encoge y lo lleva a la esquina con la burbuja "¿Te ayudo con tu proyecto?". #}
+{# Sección "Asistente HADMIND" de la landing (boceto: section#asistente). El robot vive aquí y no se mueve de la sección al hacer scroll (asistente.js solo lo anima). #}
 <section class="asistente{% if not articulos_bitacora %} asistente--tras-servicios{% endif %}" id="asistente" data-asistente
          data-url-mensaje="{% url 'bots:mensaje' %}"
          data-url-datos="{% url 'bots:datos' %}"
@@ -19,10 +19,6 @@
             <div class="asistente__sombra" data-robot-sombra></div>
             <div class="asistente__muelle" data-robot-muelle>
                 {% include "bots/_robot.html" %}
-            </div>
-            {# Globo que sale cuando el robot vuelve de la esquina a su sitio (asistente.js) #}
-            <div class="asistente__aviso" data-robot-aviso aria-hidden="true">
-                ¡Aquí estoy! Escríbeme en el chat <span class="asistente__flecha">→</span>
             </div>
         </div>
 
@@ -64,7 +60,8 @@
             <p class="asistente-panel__error" data-error role="alert" hidden></p>
             <form class="asistente-panel__entrada" data-entrada {% if asistente.estado and asistente.estado != 'charla' %}hidden{% endif %}>
                 <label class="sr-only" for="asistente-texto">Tu mensaje</label>
-                <input id="asistente-texto" name="texto" type="text" maxlength="{{ asistente.max_caracteres }}" placeholder="Describe tu necesidad…" autocomplete="off" required>
+                {# Caja que crece hacia abajo al escribir (asistente.js): se ve todo el texto, no se corre de lado #}
+                <textarea id="asistente-texto" name="texto" rows="1" maxlength="{{ asistente.max_caracteres }}" placeholder="Describe tu necesidad…" autocomplete="off" required></textarea>
                 <button class="asistente-btn" type="submit">ENVIAR</button>
             </form>
             <div class="asistente-panel__cerrado" data-cerrado {% if asistente.estado != 'terminada' %}hidden{% endif %}>
@@ -81,13 +78,4 @@
         </div>
     </div>
 
-    <div class="asistente-llamado" data-llamado>
-        <a class="asistente-llamado__globo" href="#asistente" data-llamado-ir>
-            <span class="asistente-llamado__texto">
-                <strong>¿Te ayudo con tu proyecto?</strong>
-                <span>Toca para hablar conmigo</span>
-            </span>
-        </a>
-        <button class="asistente-llamado__cerrar" type="button" aria-label="Cerrar" data-llamado-cerrar>×</button>
-    </div>
 </section>
