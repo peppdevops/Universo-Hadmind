@@ -385,3 +385,13 @@ class AnaliticaTests(TestCase):
     @override_settings(GOOGLE_ANALYTICS_ID='')
     def test_sin_id_no_hay_aviso(self):
         self.assertNotContains(self.client.get(reverse('landing:home')), 'data-aviso-cookies')
+
+
+class FiltroReportesTests(TestCase):
+    @override_settings(CORREO_CLAVE_APP='clavedeprueba16', OPENAI_API_KEY='sk-prueba')
+    def test_correo_de_error_no_muestra_claves(self):
+        from django.views.debug import ExceptionReporter
+        texto = ExceptionReporter(None, None, None, None).get_traceback_text()
+        self.assertIn('CORREO_CLAVE_APP', texto)
+        self.assertNotIn('clavedeprueba16', texto)
+        self.assertNotIn('sk-prueba', texto)
