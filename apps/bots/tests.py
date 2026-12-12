@@ -257,7 +257,7 @@ class SitioTests(TestCase):
 
 
 class IaTests(TestCase):
-    @override_settings(OPENAI_API_KEY='k', BOT_MODELO='gpt-5-mini')
+    @override_settings(OPENAI_API_KEY='k', BOT_MODELO='gpt-6.1-terra')
     def test_lee_la_respuesta_json(self):
         respuesta = mock.MagicMock()
         respuesta.__enter__.return_value = respuesta
@@ -266,7 +266,7 @@ class IaTests(TestCase):
                 mock.patch('json.load', return_value=cuerpo):
             self.assertEqual(ia.pedir_json([], 'turno', services.ESQUEMA_CHARLA), {'respuesta': 'Hola', 'listo': False})
 
-    @override_settings(OPENAI_API_KEY='k', BOT_MODELO='gpt-5-mini')
+    @override_settings(OPENAI_API_KEY='k', BOT_MODELO='gpt-6.1-terra')
     def test_lee_la_respuesta_en_vivo(self):
         def evento(contenido=None, fin=None):
             delta = {'content': contenido} if contenido is not None else {}
@@ -282,7 +282,7 @@ class IaTests(TestCase):
         self.assertEqual(''.join(pedazos), '{"respuesta": "Hola"}')
         self.assertTrue(json.loads(abrir.call_args.args[0].data)['stream'])
 
-    @override_settings(OPENAI_API_KEY='k', BOT_MODELO='gpt-5-mini')
+    @override_settings(OPENAI_API_KEY='k', BOT_MODELO='gpt-6.1-terra')
     def test_en_vivo_cortado_por_max_tokens(self):
         respuesta = mock.MagicMock()
         respuesta.__enter__.return_value = respuesta

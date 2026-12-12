@@ -178,7 +178,7 @@ SITIO_URL = os.environ.get('SITIO_URL', '').rstrip('/')
 # Asistente de diagnóstico (apps/bots): Django le habla directo a OpenAI.
 # Vacía = /asistente/ muestra "no disponible" y no se gasta nada.
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
-BOT_MODELO = os.environ.get('BOT_MODELO', 'gpt-5-mini')
+BOT_MODELO = os.environ.get('BOT_MODELO', 'gpt-6.1-terra')
 # Segundos máximos esperando a OpenAI (gunicorn espera 90: ver docker-compose.prod.yml)
 BOT_TIEMPO_MAXIMO = 60
 
@@ -440,6 +440,8 @@ else:
 DEFAULT_FROM_EMAIL = SERVER_EMAIL = f'HADMIND web <{CORREO_AVISOS}>'
 ADMINS = [CORREO_AVISOS]
 EMAIL_SUBJECT_PREFIX = '[HADMIND] '
+# Oculta también los settings con CLAVE en el nombre en esos correos
+DEFAULT_EXCEPTION_REPORTER_FILTER = 'core.avisos.FiltroReportes'
 
 # Qué fallas llegan por correo (solo con DEBUG apagado): errores 500 del sitio
 # y errores de nuestras apps (p. ej. el asistente sin poder hablar con OpenAI).
